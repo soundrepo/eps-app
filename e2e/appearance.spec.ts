@@ -45,6 +45,19 @@ test.describe("appearance settings", () => {
     await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
   });
 
+  test("text size enlarges the whole UI and survives a reload", async ({ page }) => {
+    await page.goto("/settings");
+    const rootSize = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+    const normal = await rootSize();
+    await page.getByRole("radio", { name: /^ठूलो/ }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-text-size", "large");
+    expect(await rootSize()).toBeGreaterThan(normal);
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-text-size", "large");
+    await page.getByRole("radio", { name: /^सामान्य/ }).click();
+    await expect(page.locator("html")).not.toHaveAttribute("data-text-size", /.+/);
+  });
+
   test("reset asks for confirmation, can be cancelled, and then resets", async ({ page }) => {
     await page.goto("/settings");
     await page.getByRole("radio", { name: /अँध्यारो/ }).click();

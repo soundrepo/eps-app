@@ -34,6 +34,11 @@
   --danger-soft: #fce8e6;
   --focus: #0b5f8a;
   --shadow-color: 30 20 10;
+  /* Data-viz tokens (validated with the dataviz palette checks against --surface). */
+  --viz-1: #0b8c80;
+  --viz-track: #dcefec;
+  --viz-grid: #ebe5db;
+  --viz-muted: #b9b0a3;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -64,6 +69,10 @@
     --danger-soft: #3a1a17;
     --focus: #7cc7f2;
     --shadow-color: 0 0 0;
+    --viz-1: #26a69a;
+    --viz-track: #173532;
+    --viz-grid: #2e2a25;
+    --viz-muted: #5a544b;
   }
 }
 
@@ -94,6 +103,10 @@
   --danger-soft: #3a1a17;
   --focus: #7cc7f2;
   --shadow-color: 0 0 0;
+  --viz-1: #26a69a;
+  --viz-track: #173532;
+  --viz-grid: #2e2a25;
+  --viz-muted: #5a544b;
 }
 
 @theme inline {
@@ -121,6 +134,10 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-focus: var(--focus);
+  --color-viz-1: var(--viz-1);
+  --color-viz-track: var(--viz-track);
+  --color-viz-grid: var(--viz-grid);
+  --color-viz-muted: var(--viz-muted);
 
   --font-sans: "Noto Sans Devanagari Variable", "Noto Sans KR Variable", system-ui, "Segoe UI", sans-serif;
   --font-ko: "Noto Sans KR Variable", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
@@ -150,6 +167,14 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
+  }
+
+  /* Text size preference (Settings → Appearance). All sizes are rem-based, so this scales the UI. */
+  html[data-text-size="large"] {
+    font-size: 112.5%;
+  }
+  html[data-text-size="xlarge"] {
+    font-size: 125%;
   }
 
   body {

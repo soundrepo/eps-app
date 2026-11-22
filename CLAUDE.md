@@ -36,7 +36,9 @@ Build a polished, Nepali-first EPS-TOPIK study and mock-exam web app for learner
 - All UI text goes in `src/i18n/ne.ts`; use `fill()` for placeholders (numbers become Devanagari digits). Mark Korean text with `lang="ko"`.
 - Use design tokens (`bg-surface`, `text-ink-muted`, `bg-accent`…) from `globals.css`; never hard-code colours. Dark mode = `data-theme` on `<html>` or the OS preference.
 - Unavailable features use `DisabledAction` (or a disabled control with `aria-describedby` pointing at visible reason text). An e2e test enforces this on every page.
-- Next.js 16 with Cache Components: before synchronous SQLite reads in a page/route, call `await connection()` and wrap the UI in `<Suspense>`.
+- Next.js 16 with Cache Components: before synchronous SQLite reads or reading the clock in a page/route, call `await connection()` and wrap the UI in `<Suspense>`. With Partial Prefetching on, await `params`/`searchParams` inside a `<Suspense>` child, not in the page itself (the dev overlay flags it otherwise).
+- Pages get screen data only from view loaders in `src/server/views` (typed view models in `src/domain/views`). Demo material lives in `src/demo`, must be original (never textbook text), has `source: null`, and is always shown with `DemoBanner`/`DemoBadge`. Learner-data screens show an honest empty state by default; the demo preview is opt-in via `?preview=demo`.
+- Charts follow the dataviz rules: `viz-*` tokens (validated teal), thin marks, hover + keyboard tooltips, a `ChartTable` view for every chart, no text inside small coloured blocks (contrast).
 - Server modules start with `import "server-only"`; never import `src/server/**` from client components. Vitest aliases `server-only` to a stub; tsx scripts run with `--conditions=react-server`.
 - Read version-matched Next docs in `node_modules/next/dist/docs/` before using unfamiliar Next APIs (see `AGENTS.md`).
 - PDF.js extraction needs the bundled CMaps (`pdfjs-dist/cmaps/`) for Korean text. The supplied textbook has 388 pages and a clean text layer, and a full extraction pass takes about a minute: run it as a background job with progress.

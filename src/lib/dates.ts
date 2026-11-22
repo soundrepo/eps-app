@@ -77,6 +77,40 @@ export function formatDualDateNe(instant: Date | number): string {
   return bs ? `${bs} (${ad})` : ad;
 }
 
+/** A Kathmandu calendar day ("YYYY-MM-DD") as an instant at local noon — never shifts a day. */
+export function localDateToInstant(localDate: string): Date {
+  return new Date(`${localDate}T12:00:00+05:45`);
+}
+
+/** Whole days from Kathmandu day `from` to day `to` ("YYYY-MM-DD"); negative if `to` is earlier. */
+export function daysBetweenLocalDates(from: string, to: string): number {
+  const ms = Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`);
+  return Math.round(ms / (24 * 60 * 60 * 1000));
+}
+
+const weekdayShortFormatter = new Intl.DateTimeFormat("ne-NP", { timeZone: APP_TIME_ZONE, weekday: "short" });
+const weekdayLongFormatter = new Intl.DateTimeFormat("ne-NP", { timeZone: APP_TIME_ZONE, weekday: "long" });
+
+/** Short Nepali weekday for a Kathmandu day, e.g. "आइत". */
+export function formatWeekdayShortNe(localDate: string): string {
+  return weekdayShortFormatter.format(localDateToInstant(localDate));
+}
+
+// ICU's "narrow" Nepali month names, except February, which ICU emits with a doubled vowel sign.
+const AD_MONTHS_SHORT_NE = ["जन", "फेब", "मार्च", "अप्र", "मे", "जुन", "जुल", "अग", "सेप", "अक्टो", "नोभे", "डिसे"] as const;
+
+/** Compact day + month for chart axes, e.g. "२२ नोभे". */
+export function formatDayMonthShortNe(localDate: string): string {
+  const [, month, day] = localDate.split("-").map(Number);
+  return `${toDevanagariDigits(day)} ${AD_MONTHS_SHORT_NE[month - 1]}`;
+}
+
+/** Weekday + BS/AD date for a Kathmandu day, e.g. "आइतबार, २०८३ मंसिर ६ (२२ नोभेम्बर २०२६)". */
+export function formatLocalDateLongNe(localDate: string): string {
+  const instant = localDateToInstant(localDate);
+  return `${weekdayLongFormatter.format(instant)}, ${formatDualDateNe(instant)}`;
+}
+
 const timeFormatter = new Intl.DateTimeFormat("ne-NP", {
   timeZone: APP_TIME_ZONE,
   hour: "numeric",

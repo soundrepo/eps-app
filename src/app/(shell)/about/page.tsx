@@ -1,5 +1,6 @@
 import { ExternalLink, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
+import { RoadmapCard } from "@/components/about/roadmap-card";
 import { PageHeader } from "@/components/shell/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -84,6 +85,7 @@ export default function AboutPage() {
             <p className="text-ink-muted">{ne.about.privacyBody}</p>
           </Card>
         </div>
+        <RoadmapCard />
       </div>
     </>
   );

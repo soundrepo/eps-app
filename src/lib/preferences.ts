@@ -6,9 +6,11 @@
 
 export type ThemePreference = "system" | "light" | "dark";
 export type MotionPreference = "system" | "reduce";
+export type TextSizePreference = "normal" | "large" | "xlarge";
 
 export const THEME_STORAGE_KEY = "eps.theme";
 export const MOTION_STORAGE_KEY = "eps.motion";
+export const TEXT_SIZE_STORAGE_KEY = "eps.textSize";
 export const PREFERENCES_EVENT = "eps:preferences";
 
 function readStorage(key: string): string | null {
@@ -37,6 +39,11 @@ export function readMotionPreference(): MotionPreference {
   return readStorage(MOTION_STORAGE_KEY) === "reduce" ? "reduce" : "system";
 }
 
+export function readTextSizePreference(): TextSizePreference {
+  const value = readStorage(TEXT_SIZE_STORAGE_KEY);
+  return value === "large" || value === "xlarge" ? value : "normal";
+}
+
 /** The theme actually shown, resolving "system" via the OS preference. */
 export function resolvedTheme(pref: ThemePreference = readThemePreference()): "light" | "dark" {
   if (pref !== "system") return pref;
@@ -63,8 +70,16 @@ export function setMotionPreference(pref: MotionPreference): void {
   notify();
 }
 
+export function setTextSizePreference(pref: TextSizePreference): void {
+  writeStorage(TEXT_SIZE_STORAGE_KEY, pref === "normal" ? null : pref);
+  const root = document.documentElement;
+  if (pref === "normal") delete root.dataset.textSize;
+  else root.dataset.textSize = pref;
+  notify();
+}
+
 /**
  * Inline script for <head>: applies saved preferences before first paint (no theme flash).
  * Kept dependency-free and tiny; keys must match the constants above.
  */
-export const PREFERENCES_BOOT_SCRIPT = `(function(){try{var d=document.documentElement,s=window.localStorage,t=s.getItem("${THEME_STORAGE_KEY}");if(t==="light"||t==="dark")d.dataset.theme=t;if(s.getItem("${MOTION_STORAGE_KEY}")==="reduce")d.dataset.motion="reduce";}catch(e){}})();`;
+export const PREFERENCES_BOOT_SCRIPT = `(function(){try{var d=document.documentElement,s=window.localStorage,t=s.getItem("${THEME_STORAGE_KEY}");if(t==="light"||t==="dark")d.dataset.theme=t;if(s.getItem("${MOTION_STORAGE_KEY}")==="reduce")d.dataset.motion="reduce";var z=s.getItem("${TEXT_SIZE_STORAGE_KEY}");if(z==="large"||z==="xlarge")d.dataset.textSize=z;}catch(e){}})();`;

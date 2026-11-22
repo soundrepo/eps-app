@@ -7,7 +7,7 @@ service or API key is needed.
 > Independent study tool. Not affiliated with the Government of Nepal, the EPS Korea Section or
 > HRD Korea. Mock scores are practice feedback only.
 
-**Status:** Phase 1 (foundation) of 12. See [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md).
+**Status:** Phase 2 (designed screens) of 12. Learning screens show clearly labelled original demo content until the textbook is imported. See [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md).
 
 ## Requirements
 

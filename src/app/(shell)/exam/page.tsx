@@ -1,29 +1,138 @@
+import { BookOpenText, ClipboardCheck, Headphones, History, Shuffle, Target, XCircle, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { ExamFormatCard } from "@/components/exam/exam-format-card";
-import { ComingSoon } from "@/components/shell/coming-soon";
+import { PageHeader } from "@/components/shell/page-header";
+import { Badge } from "@/components/ui/badge";
+import { DisabledAction } from "@/components/ui/disabled-action";
 import { Notice } from "@/components/ui/notice";
-import { DEFAULT_EXAM_PRESET_KEY, getExamPreset } from "@/config/exam-presets";
-import { ne } from "@/i18n";
+import { EmptyState } from "@/components/ui/states";
+import { DEFAULT_EXAM_PRESET_KEY, getExamPreset, presetTotals, type ExamPreset } from "@/config/exam-presets";
+import { presetShortfalls, type QuestionBankCounts } from "@/domain/views/exam";
+import { fill, ne } from "@/i18n";
+import { cn } from "@/lib/cn";
+import { getExamCentreView } from "@/server/views";
 
-const copy = ne.sections.exam;
+export const metadata: Metadata = { title: ne.exam.title };
 
-export const metadata: Metadata = { title: copy.title };
+const sectionName = { reading: ne.exam.sectionReading, listening: ne.exam.sectionListening } as const;
+
+interface TestCard {
+  key: string;
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  /** For preset-based tests: composition + readiness come from the preset and the bank. */
+  preset?: ExamPreset;
+  /** Practice modes that need a non-preset condition. */
+  blockedReason?: string;
+  featured?: boolean;
+}
+
+function TestCardView({ card, bank }: { card: TestCard; bank: QuestionBankCounts }) {
+  const shortfalls = card.preset ? presetShortfalls(card.preset, bank) : [];
+  const totals = card.preset ? presetTotals(card.preset) : null;
+  const ready = card.preset ? shortfalls.length === 0 : !card.blockedReason;
+  const reason = card.preset ? ne.exam.reasonBank : (card.blockedReason ?? "");
+
+  return (
+    <li
+      className={cn(
+        "flex flex-col gap-4 rounded-[var(--radius-card)] border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6",
+        card.featured ? "border-accent/40 md:col-span-2" : "border-line",
+      )}
+    >
+      <div className="flex items-start gap-4">
+        <span
+          aria-hidden="true"
+          className={cn(
+            "grid size-12 shrink-0 place-items-center rounded-2xl",
+            card.featured ? "bg-accent text-accent-ink" : "bg-accent-soft text-accent-soft-ink",
+          )}
+        >
+          <card.icon className="size-6" />
+        </span>
+        <div className="flex min-w-0 flex-col gap-1">
+          <h3 className="text-lg font-semibold">{card.title}</h3>
+          <p className="text-ink-muted">{card.description}</p>
+          {totals ? (
+            <p className="text-sm font-medium">
+              {fill(ne.exam.totals, { questions: totals.questions, marks: totals.points / 100, minutes: totals.durationSec / 60 })}
+            </p>
+          ) : null}
+        </div>
+      </div>
+      {card.preset ? (
+        <ul className="flex flex-wrap gap-2">
+          {card.preset.sections.map((s) => {
+            const have = bank[s.section];
+            return (
+              <li key={s.section}>
+                <Badge tone={have >= s.questionCount ? "success" : "neutral"}>
+                  {fill(ne.exam.bankCount, { section: sectionName[s.section], have, need: s.questionCount })}
+                </Badge>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {ready ? null : (
+        <DisabledAction variant={card.featured ? "primary" : "outline"} reason={reason} className="mt-auto">
+          {ne.exam.start}
+        </DisabledAction>
+      )}
+    </li>
+  );
+}
 
 export default function ExamPage() {
-  const preset = getExamPreset(DEFAULT_EXAM_PRESET_KEY);
+  const view = getExamCentreView();
+  const full = getExamPreset(DEFAULT_EXAM_PRESET_KEY);
+  const cards: TestCard[] = [
+    { key: "full", icon: ClipboardCheck, title: ne.exam.fullTitle, description: ne.exam.fullDesc, preset: full, featured: true },
+    { key: "reading", icon: BookOpenText, title: ne.exam.readingTitle, description: ne.exam.readingDesc, preset: getExamPreset("reading_only") },
+    { key: "listening", icon: Headphones, title: ne.exam.listeningTitle, description: ne.exam.listeningDesc, preset: getExamPreset("listening_only") },
+    { key: "topic", icon: Target, title: ne.exam.topicTitle, description: ne.exam.topicDesc, blockedReason: ne.exam.reasonBank },
+    { key: "random", icon: Shuffle, title: ne.exam.randomTitle, description: ne.exam.randomDesc, blockedReason: ne.exam.reasonBank },
+    {
+      key: "mistakes",
+      icon: XCircle,
+      title: ne.exam.mistakesTitle,
+      description: ne.exam.mistakesDesc,
+      blockedReason: view.bank.mistakes === 0 ? ne.exam.reasonMistakes : undefined,
+    },
+  ];
+
   return (
-    <ComingSoon
-      title={copy.title}
-      description={copy.description}
-      features={copy.features}
-      action={copy.action}
-      reason={copy.reason}
-      phase={7}
-    >
-      <div className="flex flex-col gap-4">
-        <ExamFormatCard preset={preset} />
-        <Notice tone="info">{ne.exam.scoreNote}</Notice>
+    <>
+      <PageHeader title={ne.exam.title} description={ne.exam.description} />
+      <div className="flex flex-col gap-8">
+        <Notice tone="info">{ne.exam.modeNote}</Notice>
+        <section aria-labelledby="tests-title" className="flex flex-col gap-4">
+          <h2 id="tests-title" className="text-xl font-bold">
+            {ne.exam.testsTitle}
+          </h2>
+          <ul className="grid gap-4 md:grid-cols-2">
+            {cards.map((card) => (
+              <TestCardView key={card.key} card={card} bank={view.bank} />
+            ))}
+          </ul>
+        </section>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <ExamFormatCard preset={full} />
+          <div className="flex flex-col gap-4">
+            <section aria-labelledby="history-title">
+              <h2 id="history-title" className="sr-only">
+                {ne.exam.historyTitle}
+              </h2>
+              <EmptyState icon={<History />} title={ne.exam.historyEmpty}>
+                {ne.exam.historyEmptyBody}
+              </EmptyState>
+            </section>
+            <Notice tone="warning">{ne.exam.scoreNote}</Notice>
+          </div>
+        </div>
       </div>
-    </ComingSoon>
+    </>
   );
 }

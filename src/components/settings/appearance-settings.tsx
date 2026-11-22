@@ -1,6 +1,6 @@
 "use client";
 
-import { Monitor, Moon, RotateCcw, Sun } from "lucide-react";
+import { ALargeSmall, Monitor, Moon, RotateCcw, Sun, Type } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -11,9 +11,12 @@ import { ne } from "@/i18n";
 import {
   PREFERENCES_EVENT,
   readMotionPreference,
+  readTextSizePreference,
   readThemePreference,
   setMotionPreference,
+  setTextSizePreference,
   setThemePreference,
+  type TextSizePreference,
   type ThemePreference,
 } from "@/lib/preferences";
 
@@ -32,9 +35,16 @@ const THEME_OPTIONS: readonly RadioCardOption<ThemePreference>[] = [
   { value: "dark", label: ne.settings.themeDark, hint: ne.settings.themeDarkHint, icon: <Moon /> },
 ];
 
-/** Theme + motion preferences, stored per browser and applied instantly. */
+const TEXT_SIZE_OPTIONS: readonly RadioCardOption<TextSizePreference>[] = [
+  { value: "normal", label: ne.settings.textNormal, hint: ne.settings.textNormalHint, icon: <Type /> },
+  { value: "large", label: ne.settings.textLarge, hint: ne.settings.textLargeHint, icon: <ALargeSmall /> },
+  { value: "xlarge", label: ne.settings.textXLarge, hint: ne.settings.textXLargeHint, icon: <ALargeSmall /> },
+];
+
+/** Theme, text size and motion preferences, stored per browser and applied instantly. */
 export function AppearanceSettings() {
   const theme = useSyncExternalStore(subscribe, readThemePreference, () => "system" as const);
+  const textSize = useSyncExternalStore(subscribe, readTextSizePreference, () => "normal" as const);
   const motion = useSyncExternalStore(subscribe, readMotionPreference, () => "system" as const);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -50,6 +60,19 @@ export function AppearanceSettings() {
             setThemePreference(v);
           }}
           options={THEME_OPTIONS}
+        />
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-3 font-medium">{ne.settings.textSizeLabel}</legend>
+        <RadioCards
+          label={ne.settings.textSizeLabel}
+          value={textSize}
+          onValueChange={(v) => {
+            setMessage(null);
+            setTextSizePreference(v);
+          }}
+          options={TEXT_SIZE_OPTIONS}
         />
       </fieldset>
 
@@ -76,6 +99,7 @@ export function AppearanceSettings() {
           confirmLabel={ne.settings.resetConfirm}
           onConfirm={() => {
             setThemePreference("system");
+            setTextSizePreference("normal");
             setMotionPreference("system");
             setMessage(ne.settings.resetDone);
           }}

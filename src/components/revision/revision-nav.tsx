@@ -1,0 +1,14 @@
+import { SubNav } from "@/components/shell/sub-nav";
+import { ne } from "@/i18n";
+
+export function RevisionNav() {
+  return (
+    <SubNav
+      label={ne.revision.subnavLabel}
+      items={[
+        { href: "/revision", label: ne.revision.tabHub, exact: true },
+        { href: "/revision/flashcards", label: ne.revision.tabFlashcards },
+      ]}
+    />
+  );
+}

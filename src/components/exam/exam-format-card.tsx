@@ -11,7 +11,7 @@ const sectionMeta = {
 } as const;
 
 /** The configured exam composition, read from the preset (never hard-coded in the UI). */
-export function ExamFormatCard({ preset, title = ne.home.examFormatTitle }: { preset: ExamPreset; title?: string }) {
+export function ExamFormatCard({ preset, title = ne.exam.formatTitle }: { preset: ExamPreset; title?: string }) {
   const totals = presetTotals(preset);
   const checkedOn = formatDualDateNe(new Date(`${preset.verification.checkedOn}T12:00:00+05:45`));
   const perQuestion = preset.sections[0]?.pointsPerQuestion ?? 0;

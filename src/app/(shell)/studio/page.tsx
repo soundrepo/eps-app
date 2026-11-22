@@ -1,20 +1,23 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/shell/coming-soon";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { StudioScreen } from "@/components/studio/studio-screen";
+import { Skeleton } from "@/components/ui/states";
 import { ne } from "@/i18n";
+import { getStudioView, viewModeFrom } from "@/server/views";
 
-const copy = ne.sections.studio;
+export const metadata: Metadata = { title: ne.studio.title };
 
-export const metadata: Metadata = { title: copy.title };
+async function Studio({ searchParams }: { searchParams: PageProps<"/studio">["searchParams"] }) {
+  const { preview } = await searchParams;
+  await connection(); // demo dates are relative to now
+  return <StudioScreen view={getStudioView(viewModeFrom(preview))} />;
+}
 
-export default function StudioPage() {
+export default function StudioPage({ searchParams }: PageProps<"/studio">) {
   return (
-    <ComingSoon
-      title={copy.title}
-      description={copy.description}
-      features={copy.features}
-      action={copy.action}
-      reason={copy.reason}
-      phase={4}
-    />
+    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Studio searchParams={searchParams} />
+    </Suspense>
   );
 }

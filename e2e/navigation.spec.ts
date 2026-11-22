@@ -5,7 +5,7 @@ const primary = [
   { label: "दोहोर्‍याइ", path: "/revision", heading: "दोहोर्‍याइ" },
   { label: "परीक्षा", path: "/exam", heading: "परीक्षा केन्द्र" },
   { label: "प्रगति", path: "/progress", heading: "प्रगति" },
-  { label: "गृहपृष्ठ", path: "/", heading: "कोरियाली भाषा, नेपालीमै बुझेर।" },
+  { label: "गृहपृष्ठ", path: "/", heading: "गृहपृष्ठ" },
 ];
 
 const secondary = [
@@ -71,7 +71,21 @@ test.describe("mobile navigation", () => {
   });
 
   test("no horizontal scrolling on any page", async ({ page }) => {
-    for (const path of ["/", "/exam", "/settings", "/about", "/studio"]) {
+    for (const path of [
+      "/",
+      "/?preview=demo",
+      "/study",
+      "/study/vocabulary",
+      "/study/grammar",
+      "/study/listening",
+      "/study/lessons/demo-first-day",
+      "/revision/flashcards",
+      "/exam",
+      "/progress?preview=demo",
+      "/studio?preview=demo",
+      "/settings",
+      "/about",
+    ]) {
       await page.goto(path);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, path).toBeLessThanOrEqual(0);

@@ -25,23 +25,21 @@ test("security headers are set", async ({ request }) => {
 
 test("home shows today's date in BS alongside AD (Nepal time)", async ({ page }) => {
   await page.goto("/");
-  const today = page.getByRole("region", { name: "आजको मिति" }).or(page.locator("section", { hasText: "आजको मिति" }));
+  const today = page.getByText(/^आज /);
   // BS years in this era start with २०८ (2080s); AD years with २०२. (\d is ASCII-only in JS.)
-  await expect(today.first()).toContainText(/२०८[०-९]/);
-  await expect(today.first()).toContainText(/२०२[०-९]/);
+  await expect(today).toContainText(/२०८[०-९]/);
+  await expect(today).toContainText(/२०२[०-९]/);
 });
 
-test("home and settings show system status as healthy", async ({ page }) => {
-  for (const path of ["/", "/settings"]) {
-    await page.goto(path);
-    await expect(page.getByTestId("health-status")).toHaveAttribute("data-ok", "true");
-  }
+test("settings shows system status as healthy", async ({ page }) => {
+  await page.goto("/settings");
+  await expect(page.getByTestId("health-status")).toHaveAttribute("data-ok", "true");
 });
 
 test("exam page shows the configured format: 40 questions, 100 marks, 50 minutes", async ({ page }) => {
   await page.goto("/exam");
   await expect(page.getByText("४० प्रश्न · १०० अङ्क · ५० मिनेट").first()).toBeVisible();
-  await expect(page.getByText("२० प्रश्न · ५० अङ्क · २५ मिनेट")).toHaveCount(2);
+  await expect(page.getByText("२० प्रश्न · ५० अङ्क · २५ मिनेट").first()).toBeVisible();
   await expect(page.getByText(/नमुना अङ्कले उत्तीर्ण वा छनोटको ग्यारेन्टी गर्दैन/)).toBeVisible();
 });
 

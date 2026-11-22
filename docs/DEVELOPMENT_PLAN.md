@@ -1,8 +1,9 @@
 # EPS-TOPIK Korean → Nepali Platform — Development Plan
 
-Status: **Phase 1 (foundation) implemented 2026-11-22, awaiting your review** · Plan approved 2026-11-22 · Inputs: `BUILD_GUIDE.md`, `CLAUDE.md`, a full profile of the supplied textbook PDF (§1.4)
+Status: **Phase 2 (designed screens) implemented 2026-11-22, awaiting your review** · Phase 1 committed (3ae412f) · Plan approved 2026-11-22 · Inputs: `BUILD_GUIDE.md`, `CLAUDE.md`, a full profile of the supplied textbook PDF (§1.4)
 
-Phase 1 results: lint ✓ · typecheck ✓ · Vitest 71/71 ✓ · Playwright 134 passed (6 intentionally skipped viewport-specific tests) ✓ · production build ✓.
+Phase 1 results: lint ✓ · typecheck ✓ · Vitest 71/71 ✓ · Playwright 134 passed ✓ · production build ✓.
+Phase 2 results: lint ✓ · typecheck ✓ · Vitest 108/108 ✓ · Playwright 268 passed (desktop + mobile; control audit and axe WCAG 2.2 AA on all 16 screens/previews in both themes; 6 intentionally skipped viewport-specific tests) ✓ · production build ✓ · visual review at 375/768/1280 px in light and dark ✓.
 
 ### Decisions recorded (2026-11-22)
 
