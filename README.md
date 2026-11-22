@@ -1,0 +1,115 @@
+# EPS-TOPIK कोरियाली — Korean-to-Nepali study & mock-exam app
+
+A local-first, Nepali-first web app for EPS-TOPIK preparation: textbook-based lessons, spaced
+revision and a UBT-style mock exam. It runs entirely on your own computer: no account, cloud
+service or API key is needed.
+
+> Independent study tool. Not affiliated with the Government of Nepal, the EPS Korea Section or
+> HRD Korea. Mock scores are practice feedback only.
+
+**Status:** Phase 1 (foundation) of 12. See [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md).
+
+## Requirements
+
+- Node.js 24 or newer (developed on Node 26 LTS; see `.nvmrc`)
+- npm (the only package manager used)
+- Windows, macOS or Linux. Windows uses the prebuilt SQLite binary, so no Visual Studio Build
+  Tools are needed.
+
+## First-time setup (Windows PowerShell)
+
+```powershell
+cd C:\Users\ADMIN\eps-app
+```
+
+```powershell
+npm install
+```
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+Editing `.env.local` is optional. The defaults store everything in `.\data`.
+
+## Run the app
+
+```powershell
+npm run dev
+```
+
+Open <http://127.0.0.1:3000>. The database is created and migrated automatically on first use.
+
+For the fast production server:
+
+```powershell
+npm run build
+```
+
+```powershell
+npm run start
+```
+
+Both servers listen on `127.0.0.1` only. To test on a phone over trusted Wi-Fi, use
+`npm run dev:lan`, which prints a warning because everyone on that network can reach the app.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server on 127.0.0.1:3000 |
+| `npm run dev:lan` | Development server reachable from your network (trusted Wi-Fi only) |
+| `npm run build` / `npm run start` | Production build / production server on 127.0.0.1:3000 |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Generate route types and run the TypeScript checker |
+| `npm run test` | Vitest unit + integration tests |
+| `npm run test:e2e` | Production build, then Playwright (desktop + mobile) on port 3100 with `DATA_DIR=./data-e2e` |
+| `npm run check` | lint + typecheck + test + build |
+| `npm run db:generate` | Create a migration after editing `src/server/db/schema.ts` |
+| `npm run db:migrate` | Apply migrations now (the app also does this automatically) |
+
+The first `npm run test:e2e` on a new machine may need the browser installed:
+
+```powershell
+npx playwright install chromium
+```
+
+## Where your data lives
+
+Everything is stored under `DATA_DIR` (default `.\data`):
+
+```
+data/
+  db/app.sqlite      SQLite database (WAL mode)
+  sources/           imported textbook PDFs (Phase 4)
+  media/             audio and images (Phase 5)
+  backups/           backup files (Phase 3)
+```
+
+- `data/` is excluded from Git and is never served as public static files.
+- **Do not put `DATA_DIR` inside OneDrive, Dropbox or another synced folder**, because syncing can
+  corrupt SQLite files. Settings → System status warns if it is.
+- Backup and restore arrive in Phase 3. Until then, stop the app and copy the whole `data` folder.
+
+## Project layout
+
+```
+src/app          routes (App Router); (shell) group = pages inside the navigation shell
+src/components   ui/ primitives · shell/ navigation · feature components
+src/config       validated configuration (exam presets, official links, navigation)
+src/domain       pure, framework-free logic and shared types
+src/i18n         Nepali UI strings (ne.ts) and fill()
+src/lib          client-safe helpers (dates incl. Bikram Sambat, numbers, preferences)
+src/server       server-only: env, logger, clock, ids, storage, db, services
+drizzle/         SQL migrations
+tests/           Vitest unit + integration tests
+e2e/             Playwright end-to-end tests
+docs/            development plan and project documentation
+```
+
+## Exam format (default preset)
+
+40 four-option questions, 100 marks, 50 minutes: Reading 20 questions / 25 minutes / 50 marks,
+then Listening 20 questions / 25 minutes / 50 marks. Verified against the HRDK test-structure
+page and the 2024 NEW standard textbook (p. 387) on 2026-11-22. The format lives in
+`src/config/exam-presets.ts`, not in UI code.

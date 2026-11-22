@@ -1,0 +1,209 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Components use only the Tailwind names mapped in @theme below
+ * (bg-canvas, bg-surface, text-ink, text-ink-muted, border-line, bg-accent, …) — never raw colours.
+ * Theme: OS preference by default; `data-theme="light|dark"` on <html> overrides it.
+ * Motion: OS preference by default; `data-motion="reduce"` on <html> forces reduced motion.
+ */
+
+:root {
+  color-scheme: light;
+  --canvas: #faf7f2;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f2ede5;
+  --ink: #1d1a16;
+  --ink-muted: #5c5349;
+  --ink-subtle: #6b6156;
+  --line: #e4dcd0;
+  --line-strong: #cbbfae;
+  --accent: #0e6b68;
+  --accent-hover: #0b5653;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2f0ee;
+  --accent-soft-ink: #0b4f4c;
+  --warm: #b4531b;
+  --warm-soft: #fbeadf;
+  --warm-soft-ink: #7a3510;
+  --success: #1e7041;
+  --success-soft: #e3f3e8;
+  --warning: #8a5a00;
+  --warning-soft: #fbf0d9;
+  --danger: #b42318;
+  --danger-soft: #fce8e6;
+  --focus: #0b5f8a;
+  --shadow-color: 30 20 10;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --canvas: #14120f;
+    --surface: #1c1a16;
+    --surface-raised: #24211c;
+    --surface-sunken: #0f0d0b;
+    --ink: #f2ede5;
+    --ink-muted: #b8ae9f;
+    --ink-subtle: #a39a8c;
+    --line: #34302a;
+    --line-strong: #4a443b;
+    --accent: #5cc2b8;
+    --accent-hover: #7dd3ca;
+    --accent-ink: #06201e;
+    --accent-soft: #15302d;
+    --accent-soft-ink: #a6e6df;
+    --warm: #f08a4b;
+    --warm-soft: #3a2316;
+    --warm-soft-ink: #f6bf9b;
+    --success: #5fc88a;
+    --success-soft: #17301f;
+    --warning: #e8b04b;
+    --warning-soft: #33280f;
+    --danger: #f2867d;
+    --danger-soft: #3a1a17;
+    --focus: #7cc7f2;
+    --shadow-color: 0 0 0;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #14120f;
+  --surface: #1c1a16;
+  --surface-raised: #24211c;
+  --surface-sunken: #0f0d0b;
+  --ink: #f2ede5;
+  --ink-muted: #b8ae9f;
+  --ink-subtle: #a39a8c;
+  --line: #34302a;
+  --line-strong: #4a443b;
+  --accent: #5cc2b8;
+  --accent-hover: #7dd3ca;
+  --accent-ink: #06201e;
+  --accent-soft: #15302d;
+  --accent-soft-ink: #a6e6df;
+  --warm: #f08a4b;
+  --warm-soft: #3a2316;
+  --warm-soft-ink: #f6bf9b;
+  --success: #5fc88a;
+  --success-soft: #17301f;
+  --warning: #e8b04b;
+  --warning-soft: #33280f;
+  --danger: #f2867d;
+  --danger-soft: #3a1a17;
+  --focus: #7cc7f2;
+  --shadow-color: 0 0 0;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-ink: var(--accent-soft-ink);
+  --color-warm: var(--warm);
+  --color-warm-soft: var(--warm-soft);
+  --color-warm-soft-ink: var(--warm-soft-ink);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-focus: var(--focus);
+
+  --font-sans: "Noto Sans Devanagari Variable", "Noto Sans KR Variable", system-ui, "Segoe UI", sans-serif;
+  --font-ko: "Noto Sans KR Variable", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  --font-ne: "Noto Sans Devanagari Variable", "Nirmala UI", "Kohinoor Devanagari", sans-serif;
+
+  --shadow-card: 0 1px 2px rgb(var(--shadow-color) / 0.05), 0 4px 16px rgb(var(--shadow-color) / 0.05);
+  --shadow-pop: 0 4px 12px rgb(var(--shadow-color) / 0.1), 0 16px 40px rgb(var(--shadow-color) / 0.12);
+
+  --radius-card: 1.25rem;
+  --radius-control: 0.75rem;
+
+  --animate-fade-in: fade-in 180ms ease-out;
+  --animate-rise-in: rise-in 220ms ease-out;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.65;
+  }
+
+  /* Nepali (Devanagari) needs extra line height for matras and conjuncts. */
+  :lang(ne) {
+    font-family: var(--font-ne);
+  }
+
+  /* Korean learning text: Korean font first, never break inside words. */
+  :lang(ko) {
+    font-family: var(--font-ko);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    line-height: 1.7;
+  }
+
+  h1, h2, h3, h4 {
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--accent-soft-ink);
+  }
+}
+
+/* Reduced motion: honour the OS setting and the in-app setting. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

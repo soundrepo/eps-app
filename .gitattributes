@@ -1,0 +1,24 @@
+# Normalise text files to LF in the repository (consistent across Windows, macOS and Linux).
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF.
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary assets: never touch line endings or diff as text.
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.pdf binary
+*.mp3 binary
+*.m4a binary
+*.ogg binary
+*.wav binary
+*.woff binary
+*.woff2 binary
+*.sqlite binary
+*.zip binary

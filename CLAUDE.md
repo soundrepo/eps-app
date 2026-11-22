@@ -1,0 +1,106 @@
+# EPS-TOPIK Korean-to-Nepali App — Project Instructions
+
+## Product goal
+Build a polished, Nepali-first EPS-TOPIK study and mock-exam web app for learners in Nepal. It runs locally first, persists data locally, uses user-supplied PDF textbooks as traceable source material, and is designed for possible online deployment later.
+
+## Default exam configuration
+- EPS-TOPIK: 40 four-option multiple-choice questions, 100 mock marks, 50 minutes.
+- Reading: 20 questions, 25 minutes.
+- Listening: 20 questions, 25 minutes.
+- Nepal's 2026 notice is EPS-TOPIK UBT. Use a configurable UBT-style Nepal preset.
+- Keep exam rules in editable configuration, not scattered hard-coded constants.
+- Show mock scores only. Never promise a pass or predict selection; official selection thresholds and quotas can vary.
+- Public sample questions are for learning question types and difficulty, not a guarantee of actual questions.
+
+## Technology direction
+- Next.js App Router, React, TypeScript.
+- Tailwind CSS and accessible reusable UI components.
+- SQLite locally with a server-only ORM/repository layer that can be migrated to PostgreSQL.
+- PDF.js for local PDF viewing and page-level text extraction.
+- Zod for runtime validation.
+- Vitest and Playwright for automated testing.
+- Choose current stable compatible package versions and one package manager; document all commands.
+
+## Commands (npm only)
+- `npm run dev` · `npm run build` · `npm run start` (all bind to 127.0.0.1) · `npm run dev:lan` (LAN testing only; prints a warning)
+- `npm run lint` · `npm run typecheck` · `npm run test` · `npm run test:e2e` (builds, clears `data-e2e/`, then runs desktop + mobile projects on port 3100 with `DATA_DIR=./data-e2e`)
+- `npm run check` = lint + typecheck + test + build
+- `npm run db:generate` after editing `src/server/db/schema.ts`; `npm run db:migrate` to apply (the app also migrates on first DB access)
+
+## Code map and gotchas
+- `src/app` UI/routes · `src/components/ui` reusable components · `src/components/shell` navigation shell · `src/config` validated config (exam presets, links) · `src/domain` pure logic · `src/i18n` Nepali strings · `src/lib` client-safe helpers · `src/server` server-only (env, logger, db, services) · `drizzle/` migrations · `tests/unit` + `tests/integration` Vitest · `e2e` Playwright (add new pages to `e2e/routes.ts` so the control and axe audits cover them) · `docs/DEVELOPMENT_PLAN.md` the approved phased plan.
+- Read time through the injectable `Clock` (`src/server/clock.ts`), not `Date.now()` in render (React purity lint) or in services (tests need fixed time). Marks are integer hundredths (2.5 = 250).
+- Dates shown to learners: `formatDualDateNe()` (BS alongside AD, Asia/Kathmandu). In JS regexes `\d` is ASCII-only; use `[०-९]` for Devanagari digits.
+- Windows: close SQLite connections before deleting test directories (open files can't be removed). SQLite FTS5 trigram search needs ≥3 characters; shorter Korean words need a LIKE fallback.
+- `npm install` holds back install scripts (`allowScripts` in package.json): better-sqlite3 ships a prebuilt Windows binary, so its `node-gyp` script stays denied.
+- All UI text goes in `src/i18n/ne.ts`; use `fill()` for placeholders (numbers become Devanagari digits). Mark Korean text with `lang="ko"`.
+- Use design tokens (`bg-surface`, `text-ink-muted`, `bg-accent`…) from `globals.css`; never hard-code colours. Dark mode = `data-theme` on `<html>` or the OS preference.
+- Unavailable features use `DisabledAction` (or a disabled control with `aria-describedby` pointing at visible reason text). An e2e test enforces this on every page.
+- Next.js 16 with Cache Components: before synchronous SQLite reads in a page/route, call `await connection()` and wrap the UI in `<Suspense>`.
+- Server modules start with `import "server-only"`; never import `src/server/**` from client components. Vitest aliases `server-only` to a stub; tsx scripts run with `--conditions=react-server`.
+- Read version-matched Next docs in `node_modules/next/dist/docs/` before using unfamiliar Next APIs (see `AGENTS.md`).
+- PDF.js extraction needs the bundled CMaps (`pdfjs-dist/cmaps/`) for Korean text. The supplied textbook has 388 pages and a clean text layer, and a full extraction pass takes about a minute: run it as a background job with progress.
+
+## Local-first constraints
+- The app must run without a paid API, cloud account, or LLM API key.
+- Store the SQLite database, source PDFs, audio, and user uploads under a configurable local `data/` directory outside `public/` and excluded from Git.
+- Never expose private local file paths or source files through public static routes.
+- Provide data export/backup and restore/import.
+- Keep cloud hosting/authentication optional for a later phase.
+- Secrets belong in `.env.local`; commit only `.env.example`.
+
+## Source and content integrity
+- Treat user-provided PDFs as source material. Preserve document title, edition, page numbers, chapter/topic mapping, and licence/permission notes.
+- Every source-based vocabulary item, grammar pattern, lesson, and question must store source document ID and page reference(s) when available.
+- PDF extraction must preserve page references and Korean Unicode. Detect scanned/image-only pages, garbled text, and extraction errors; flag for manual review. Never invent unreadable text.
+- Extracted or AI-assisted content starts as `draft`. It requires human review before publication.
+- Generate original practice questions based on learning objectives and concepts; do not reproduce large verbatim textbook passages or pages.
+- Check the licence for the exact supplied PDF and media before distributing content. Preserve required attribution and restrictions.
+- Do not claim app questions will appear on the real EPS-TOPIK exam.
+
+## Korean-to-Nepali learning rules
+- Nepali is the default interface/explanation language; Korean remains the main learning/test language.
+- Use natural, accurate Nepali explanations and correct Devanagari Unicode.
+- In exam mode, show Korean questions/options and hide translations/hints until the review stage.
+- In study/review mode, allow Nepali translation and explanation.
+- Romanization is optional and off by default; teach Hangul directly.
+- Listening audio must have explicit, reliable controls. Do not autoplay unexpectedly.
+
+## UX and visual quality
+- Mobile-first, responsive, and excellent on desktop.
+- Premium, warm, modern learning experience; avoid generic admin-dashboard styling, clutter, and childish gamification.
+- Light/dark themes, accessible contrast, keyboard navigation, visible focus, reduced-motion support, readable Korean and Nepali typography.
+- Every visible control must work or be clearly disabled with an explanation. No fake buttons.
+- Gamification should reinforce learning/review consistency rather than distract.
+
+## Engineering practices
+- Keep UI components separate from business logic and database access.
+- Use typed domain models, server-side validation, stable IDs, foreign keys, indexes, and migrations.
+- Keep correct answers server-side during an active exam attempt; reveal them only after submission.
+- Persist an in-progress test so refresh/reopen does not erase it.
+- Avoid hard-coded machine-specific paths, API keys, or annual exam dates.
+- Add useful empty, loading, success, and error states.
+- Do not implement all features in one pass. Work in small phases and verify each phase.
+
+## Required checks after meaningful changes
+Run and report the actual results of:
+- lint
+- typecheck
+- unit/integration tests
+- Playwright end-to-end tests where relevant
+- production build
+
+Do not say a check passed unless it was run. Add tests for exam timing, section counts, answer validation, PDF extraction/source mapping, persistence, spaced repetition, audio errors, and backup/restore.
+
+## Definition of done
+- Local startup is documented and straightforward.
+- Data persists after app/browser restart.
+- PDF pages are viewable and extracted text is traceable to exact pages.
+- Scanned/unreadable pages are flagged, never fabricated.
+- Draft content can be reviewed and published.
+- The full mock exam uses the configured Reading/Listening composition and timers.
+- Results contain useful Nepali explanations and source references.
+- Mistakes feed into revision/spaced repetition.
+- The app works on mobile and desktop.
+- Backup/restore works.
+- Automated checks and production build pass.
