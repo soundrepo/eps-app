@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { NAV_ITEMS, isActiveHref } from "@/config/navigation";
 import { ne } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { NavIcon } from "./nav-icon";
 
 /** Mobile bottom tab bar (below lg): the five primary destinations. */
-export function BottomNav({ className }: { className?: string }) {
-  const pathname = usePathname();
+function BottomNavView({ className, pathname }: { className?: string; pathname: string | null }) {
   const items = NAV_ITEMS.filter((i) => i.group === "primary");
 
   return (
@@ -22,7 +22,7 @@ export function BottomNav({ className }: { className?: string }) {
     >
       <ul className="mx-auto grid max-w-xl grid-cols-5">
         {items.map((item) => {
-          const active = isActiveHref(item.href, pathname);
+          const active = pathname !== null && isActiveHref(item.href, pathname);
           return (
             <li key={item.key}>
               <Link
@@ -48,5 +48,18 @@ export function BottomNav({ className }: { className?: string }) {
         })}
       </ul>
     </nav>
+  );
+}
+
+function BottomNavWithPath(props: { className?: string }) {
+  return <BottomNavView {...props} pathname={usePathname()} />;
+}
+
+/** Suspense keeps the prerendered shell static; the fallback shows no active tab. */
+export function BottomNav(props: { className?: string }) {
+  return (
+    <Suspense fallback={<BottomNavView {...props} pathname={null} />}>
+      <BottomNavWithPath {...props} />
+    </Suspense>
   );
 }

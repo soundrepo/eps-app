@@ -67,7 +67,7 @@ test.describe("studio", () => {
 
 test("exam centre gates every test on the question bank, with the reason shown", async ({ page }) => {
   await page.goto("/exam");
-  await expect(page.getByText("प्रकाशित पढाइ प्रश्न: ०/२०").first()).toBeVisible();
+  await expect(page.getByText("प्रकाशित पढाइ प्रश्न: ८/२०").first()).toBeVisible();
   const starts = page.getByRole("button", { name: "सुरु गर्नुहोस्" });
   await expect(starts).toHaveCount(6);
   for (const b of await starts.all()) await expect(b).toHaveAttribute("aria-disabled", "true");

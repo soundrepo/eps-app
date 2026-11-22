@@ -3,6 +3,7 @@
 import { MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { DropdownMenu } from "radix-ui";
 import { Button } from "@/components/ui/button";
 import { NAV_ITEMS, isActiveHref } from "@/config/navigation";
@@ -13,10 +14,10 @@ import { NavIcon } from "./nav-icon";
 import { ThemeToggle } from "./theme-toggle";
 
 /** Mobile/tablet header (below lg): brand, theme toggle, and the "More" menu for secondary pages. */
-export function TopBar({ className }: { className?: string }) {
-  const pathname = usePathname();
+function TopBarView({ className, pathname }: { className?: string; pathname: string | null }) {
+  const isActive = (href: string) => pathname !== null && isActiveHref(href, pathname);
   const secondary = NAV_ITEMS.filter((i) => i.group === "secondary");
-  const secondaryActive = secondary.some((i) => isActiveHref(i.href, pathname));
+  const secondaryActive = secondary.some((i) => isActive(i.href));
 
   return (
     <header
@@ -49,7 +50,7 @@ export function TopBar({ className }: { className?: string }) {
                 {ne.nav.more}
               </DropdownMenu.Label>
               {secondary.map((item) => {
-                const active = isActiveHref(item.href, pathname);
+                const active = isActive(item.href);
                 return (
                   <DropdownMenu.Item key={item.key} asChild>
                     <Link
@@ -72,5 +73,18 @@ export function TopBar({ className }: { className?: string }) {
         </DropdownMenu.Root>
       </div>
     </header>
+  );
+}
+
+function TopBarWithPath(props: { className?: string }) {
+  return <TopBarView {...props} pathname={usePathname()} />;
+}
+
+/** Suspense keeps the prerendered shell static; the fallback shows no active item. */
+export function TopBar(props: { className?: string }) {
+  return (
+    <Suspense fallback={<TopBarView {...props} pathname={null} />}>
+      <TopBarWithPath {...props} />
+    </Suspense>
   );
 }

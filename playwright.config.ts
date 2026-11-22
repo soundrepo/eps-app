@@ -21,8 +21,17 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 860 } } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    // Read-only suites run in parallel against the seeded database.
+    { name: "desktop", testIgnore: /data\.spec\.ts$/, use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 860 } } },
+    { name: "mobile", testIgnore: /data\.spec\.ts$/, use: { ...devices["Pixel 7"] } },
+    // Data-changing tests (profile, demo removal, backup/restore) run afterwards, one at a time.
+    {
+      name: "data",
+      testMatch: /data\.spec\.ts$/,
+      dependencies: ["desktop", "mobile"],
+      fullyParallel: false,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 860 } },
+    },
   ],
   webServer: {
     command: `npx next start -H 127.0.0.1 -p ${PORT}`,

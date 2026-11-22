@@ -148,9 +148,9 @@ function Countdown({ examDate, today }: { examDate: string | null; today: string
       ) : (
         <div className="flex flex-col gap-3">
           <p className="text-ink-muted">{ne.dashboard.countdownMissing}</p>
-          <DisabledAction size="sm" variant="outline" reason={ne.dashboard.countdownReason}>
-            {ne.dashboard.countdownAction}
-          </DisabledAction>
+          <Button asChild size="sm" variant="outline" className="self-start">
+            <Link href="/settings">{ne.dashboard.countdownAction}</Link>
+          </Button>
         </div>
       )}
     </Card>

@@ -25,7 +25,8 @@ Build a polished, Nepali-first EPS-TOPIK study and mock-exam web app for learner
 - `npm run dev` · `npm run build` · `npm run start` (all bind to 127.0.0.1) · `npm run dev:lan` (LAN testing only; prints a warning)
 - `npm run lint` · `npm run typecheck` · `npm run test` · `npm run test:e2e` (builds, clears `data-e2e/`, then runs desktop + mobile projects on port 3100 with `DATA_DIR=./data-e2e`)
 - `npm run check` = lint + typecheck + test + build
-- `npm run db:generate` after editing `src/server/db/schema.ts`; `npm run db:migrate` to apply (the app also migrates on first DB access)
+- `npm run db:generate` after editing `src/server/db/schema.ts`; `npm run db:migrate` to apply (the app also migrates on first DB access and then runs `ensureBaseData`: exam templates, links, profile, demo seed)
+- `npm run backup:restore -- <file.json|file.zip> [--yes]` (app stopped; without --yes it only checks)
 
 ## Code map and gotchas
 - `src/app` UI/routes · `src/components/ui` reusable components · `src/components/shell` navigation shell · `src/config` validated config (exam presets, links) · `src/domain` pure logic · `src/i18n` Nepali strings · `src/lib` client-safe helpers · `src/server` server-only (env, logger, db, services) · `drizzle/` migrations · `tests/unit` + `tests/integration` Vitest · `e2e` Playwright (add new pages to `e2e/routes.ts` so the control and axe audits cover them) · `docs/DEVELOPMENT_PLAN.md` the approved phased plan.
@@ -38,6 +39,9 @@ Build a polished, Nepali-first EPS-TOPIK study and mock-exam web app for learner
 - Unavailable features use `DisabledAction` (or a disabled control with `aria-describedby` pointing at visible reason text). An e2e test enforces this on every page.
 - Next.js 16 with Cache Components: before synchronous SQLite reads or reading the clock in a page/route, call `await connection()` and wrap the UI in `<Suspense>`. With Partial Prefetching on, await `params`/`searchParams` inside a `<Suspense>` child, not in the page itself (the dev overlay flags it otherwise).
 - Pages get screen data only from view loaders in `src/server/views` (typed view models in `src/domain/views`). Demo material lives in `src/demo`, must be original (never textbook text), has `source: null`, and is always shown with `DemoBanner`/`DemoBadge`. Learner-data screens show an honest empty state by default; the demo preview is opt-in via `?preview=demo`.
+- Enum values live in `src/domain/model/enums.ts` and feed DB CHECK constraints, Zod and UI. Learner queries return `published` rows only. New tables must be added to `BACKUP_TABLES` (FK-safe order) in `src/server/services/backup.ts`.
+- Mutating route handlers must call `isSameOrigin()` (Server Actions are checked by Next). Components, lib, domain, config and demo code may not import `src/server`, Drizzle, better-sqlite3 or Node built-ins (ESLint enforces this).
+- URL-reading client hooks (`usePathname`) in the shell sit inside `<Suspense>` so dynamic routes can prerender their shell. E2E tests that change data live in `e2e/data.spec.ts` (serial project, runs last) and must wait for hydration before typing.
 - Charts follow the dataviz rules: `viz-*` tokens (validated teal), thin marks, hover + keyboard tooltips, a `ChartTable` view for every chart, no text inside small coloured blocks (contrast).
 - Server modules start with `import "server-only"`; never import `src/server/**` from client components. Vitest aliases `server-only` to a stub; tsx scripts run with `--conditions=react-server`.
 - Read version-matched Next docs in `node_modules/next/dist/docs/` before using unfamiliar Next APIs (see `AGENTS.md`).

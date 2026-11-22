@@ -1,9 +1,10 @@
 # EPS-TOPIK Korean → Nepali Platform — Development Plan
 
-Status: **Phase 2 (designed screens) implemented 2026-11-22, awaiting your review** · Phase 1 committed (3ae412f) · Plan approved 2026-11-22 · Inputs: `BUILD_GUIDE.md`, `CLAUDE.md`, a full profile of the supplied textbook PDF (§1.4)
+Status: **Phase 3 complete (2026-11-23); Phase 4 (PDF source library) in progress** · Phases 1–3 accepted by the user in advance · Plan approved 2026-11-22 · Inputs: `BUILD_GUIDE.md`, `CLAUDE.md`, a full profile of the supplied textbook PDF (§1.4)
 
 Phase 1 results: lint ✓ · typecheck ✓ · Vitest 71/71 ✓ · Playwright 134 passed ✓ · production build ✓.
 Phase 2 results: lint ✓ · typecheck ✓ · Vitest 108/108 ✓ · Playwright 268 passed (desktop + mobile; control audit and axe WCAG 2.2 AA on all 16 screens/previews in both themes; 6 intentionally skipped viewport-specific tests) ✓ · production build ✓ · visual review at 375/768/1280 px in light and dark ✓.
+Phase 3 results: lint ✓ (incl. layering guard) · typecheck ✓ · Vitest 188/188 (unit + real-SQLite integration: schema/FTS, seed, views, backup round-trip & rejection, ZIP restore) ✓ · Playwright 276 passed (incl. serial data project: profile, study prefs, demo remove/restore, JSON restore via UI, ZIP download, CSRF) ✓ · production build ✓ · CLI restore smoke test (JSON + ZIP) ✓. Scope note: 8 original demo reading questions seeded now; the full 20 + 20 demo set (with listening audio) is built with the exam simulator in Phase 7.
 
 ### Decisions recorded (2026-11-22)
 

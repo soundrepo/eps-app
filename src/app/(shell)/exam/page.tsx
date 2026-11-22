@@ -1,10 +1,13 @@
 import { BookOpenText, ClipboardCheck, Headphones, History, Shuffle, Target, XCircle, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { ExamFormatCard } from "@/components/exam/exam-format-card";
 import { PageHeader } from "@/components/shell/page-header";
 import { Badge } from "@/components/ui/badge";
 import { DisabledAction } from "@/components/ui/disabled-action";
 import { Notice } from "@/components/ui/notice";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { DEFAULT_EXAM_PRESET_KEY, getExamPreset, presetTotals, type ExamPreset } from "@/config/exam-presets";
 import { presetShortfalls, type QuestionBankCounts } from "@/domain/views/exam";
@@ -84,7 +87,8 @@ function TestCardView({ card, bank }: { card: TestCard; bank: QuestionBankCounts
   );
 }
 
-export default function ExamPage() {
+async function ExamCentre() {
+  await connection();
   const view = getExamCentreView();
   const full = getExamPreset(DEFAULT_EXAM_PRESET_KEY);
   const cards: TestCard[] = [
@@ -104,9 +108,7 @@ export default function ExamPage() {
 
   return (
     <>
-      <PageHeader title={ne.exam.title} description={ne.exam.description} />
       <div className="flex flex-col gap-8">
-        <Notice tone="info">{ne.exam.modeNote}</Notice>
         <section aria-labelledby="tests-title" className="flex flex-col gap-4">
           <h2 id="tests-title" className="text-xl font-bold">
             {ne.exam.testsTitle}
@@ -132,6 +134,20 @@ export default function ExamPage() {
             <Notice tone="warning">{ne.exam.scoreNote}</Notice>
           </div>
         </div>
+      </div>
+    </>
+  );
+}
+
+export default function ExamPage() {
+  return (
+    <>
+      <PageHeader title={ne.exam.title} description={ne.exam.description} />
+      <div className="flex flex-col gap-8">
+        <Notice tone="info">{ne.exam.modeNote}</Notice>
+        <Suspense fallback={<PageSkeleton />}>
+          <ExamCentre />
+        </Suspense>
       </div>
     </>
   );

@@ -50,7 +50,7 @@ export function VocabCard({ item, showRomanization = false, meaningSlot, topicLa
           {item.exampleNe && !meaningSlot ? <p className="text-ink-muted">{item.exampleNe}</p> : null}
         </div>
       ) : null}
-      <SourceBadge source={item.source} />
+      <SourceBadge source={item.source} origin={item.origin} />
     </article>
   );
 }

@@ -3,6 +3,10 @@
  * labelled demo fixtures now, the database from Phase 3+) is the loader's concern.
  */
 
+import type { ContentOrigin } from "@/domain/model/enums";
+
+export type { ContentOrigin };
+
 /** "demo" = original sample content written for the app; "live" = the learner's real data/content. */
 export type DataOrigin = "demo" | "live";
 
@@ -37,8 +41,9 @@ export interface VocabItemView {
   topicId: string;
   exampleKo?: string;
   exampleNe?: string;
-  /** null for demo content (not linked to any textbook page). */
+  /** null when not linked to a textbook page (demo or original content). */
   source: SourceRefView | null;
+  origin: ContentOrigin;
 }
 
 export interface KoNePair {
@@ -63,6 +68,7 @@ export interface GrammarPatternView {
   mistakes: readonly GrammarMistakeView[];
   level: 1 | 2 | 3;
   source: SourceRefView | null;
+  origin: ContentOrigin;
 }
 
 export interface DialogueLineView {
@@ -81,6 +87,7 @@ export interface DialogueView {
   /** Audio asset id once official audio is imported; null until then. */
   audioId: string | null;
   source: SourceRefView | null;
+  origin: ContentOrigin;
 }
 
 export interface ExpressionView {
@@ -118,6 +125,7 @@ export interface LessonView extends LessonSummaryView {
   expressions: readonly ExpressionView[];
   info: readonly InfoNoteView[];
   source: SourceRefView | null;
+  origin: ContentOrigin;
 }
 
 export interface LearningPartView {

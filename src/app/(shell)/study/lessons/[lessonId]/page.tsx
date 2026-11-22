@@ -2,6 +2,7 @@ import { ArrowLeft, Target } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { LessonTabs } from "@/components/study/lesson-tabs";
 import { Badge } from "@/components/ui/badge";
@@ -10,14 +11,13 @@ import { DemoBadge, DemoBanner } from "@/components/ui/demo-banner";
 import { ProgressBar } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/states";
 import { fill, ne } from "@/i18n";
-import { getLesson, listLessonIds } from "@/server/views";
+import { getLesson, getStudyPreferences } from "@/server/views";
 
-export function generateStaticParams() {
-  return listLessonIds().map((lessonId) => ({ lessonId }));
-}
-
+// Lessons come from the local database, so they render on request (no build-time params:
+// the build must never depend on a learner's data).
 export async function generateMetadata({ params }: PageProps<"/study/lessons/[lessonId]">): Promise<Metadata> {
   const { lessonId } = await params;
+  await connection();
   const lesson = getLesson(lessonId);
   return { title: lesson ? lesson.titleNe : ne.errors.notFoundTitle };
 }
@@ -43,8 +43,10 @@ function LessonSkeleton() {
 
 async function Lesson({ params }: { params: PageProps<"/study/lessons/[lessonId]">["params"] }) {
   const { lessonId } = await params;
+  await connection();
   const lesson = getLesson(lessonId);
   if (!lesson) notFound();
+  const preferences = getStudyPreferences();
 
   return (
     <div className="flex flex-col gap-6">
@@ -95,7 +97,7 @@ async function Lesson({ params }: { params: PageProps<"/study/lessons/[lessonId]
         </ul>
       </Card>
 
-      <LessonTabs lesson={lesson} />
+      <LessonTabs lesson={lesson} preferences={preferences} />
     </div>
   );
 }

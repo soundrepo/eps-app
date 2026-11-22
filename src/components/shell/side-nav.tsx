@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { NAV_ITEMS, isActiveHref, type NavItem } from "@/config/navigation";
 import { ne } from "@/i18n";
 import { cn } from "@/lib/cn";
@@ -27,9 +28,9 @@ function SideLink({ item, active }: { item: NavItem; active: boolean }) {
   );
 }
 
-/** Desktop sidebar (lg and up). */
-export function SideNav({ className }: { className?: string }) {
-  const pathname = usePathname();
+/** Desktop sidebar (lg and up). `pathname` null = no active item (prerendered fallback). */
+function SideNavView({ className, pathname }: { className?: string; pathname: string | null }) {
+  const active = (href: string) => pathname !== null && isActiveHref(href, pathname);
   const primary = NAV_ITEMS.filter((i) => i.group === "primary");
   const secondary = NAV_ITEMS.filter((i) => i.group === "secondary");
 
@@ -44,12 +45,12 @@ export function SideNav({ className }: { className?: string }) {
       <nav aria-label={ne.nav.label} className="flex flex-1 flex-col gap-6">
         <ul className="flex flex-col gap-1">
           {primary.map((item) => (
-            <SideLink key={item.key} item={item} active={isActiveHref(item.href, pathname)} />
+            <SideLink key={item.key} item={item} active={active(item.href)} />
           ))}
         </ul>
         <ul className="flex flex-col gap-1 border-t border-line pt-4">
           {secondary.map((item) => (
-            <SideLink key={item.key} item={item} active={isActiveHref(item.href, pathname)} />
+            <SideLink key={item.key} item={item} active={active(item.href)} />
           ))}
         </ul>
       </nav>
@@ -58,5 +59,21 @@ export function SideNav({ className }: { className?: string }) {
         <ThemeToggle className="shrink-0" />
       </div>
     </aside>
+  );
+}
+
+function SideNavWithPath(props: { className?: string }) {
+  return <SideNavView {...props} pathname={usePathname()} />;
+}
+
+/**
+ * Reading the URL makes the active state dynamic; the Suspense fallback renders the same
+ * navigation without an active item, so the static shell can be prerendered (Cache Components).
+ */
+export function SideNav(props: { className?: string }) {
+  return (
+    <Suspense fallback={<SideNavView {...props} pathname={null} />}>
+      <SideNavWithPath {...props} />
+    </Suspense>
   );
 }

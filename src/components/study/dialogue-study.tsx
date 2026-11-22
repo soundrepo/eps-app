@@ -14,8 +14,16 @@ import { cn } from "@/lib/cn";
  * self-testing. Audio plays only on an explicit tap; until official audio is imported the play
  * control is shown as unavailable with its reason.
  */
-export function DialogueStudy({ dialogue, headingLevel = 2 }: { dialogue: DialogueView; headingLevel?: 2 | 3 }) {
-  const [showTranslation, setShowTranslation] = useState(true);
+export function DialogueStudy({
+  dialogue,
+  headingLevel = 2,
+  initialTranslation = true,
+}: {
+  dialogue: DialogueView;
+  headingLevel?: 2 | 3;
+  initialTranslation?: boolean;
+}) {
+  const [showTranslation, setShowTranslation] = useState(initialTranslation);
   const speakers = [...new Set(dialogue.lines.map((l) => l.speaker))];
   const Heading = headingLevel === 2 ? "h2" : "h3";
 
@@ -75,7 +83,7 @@ export function DialogueStudy({ dialogue, headingLevel = 2 }: { dialogue: Dialog
           );
         })}
       </ol>
-      <SourceBadge source={dialogue.source} />
+      <SourceBadge source={dialogue.source} origin={dialogue.origin} />
     </article>
   );
 }

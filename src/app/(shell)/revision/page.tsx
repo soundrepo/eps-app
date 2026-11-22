@@ -13,12 +13,15 @@ import {
   XCircle,
 } from "lucide-react";
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import Link from "next/link";
 import { RevisionNav } from "@/components/revision/revision-nav";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DisabledAction } from "@/components/ui/disabled-action";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { fill, ne } from "@/i18n";
 import { getRevisionView } from "@/server/views";
@@ -34,12 +37,11 @@ const games = [
   { key: "dictation", icon: PenLine },
 ] as const;
 
-export default function RevisionPage() {
+async function RevisionContent() {
+  await connection();
   const view = getRevisionView();
   return (
     <>
-      <PageHeader title={ne.revision.title} description={ne.revision.description} />
-      <RevisionNav />
       <div className="flex flex-col gap-6">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <Card aria-labelledby="due-title">
@@ -49,15 +51,19 @@ export default function RevisionPage() {
                 {ne.revision.dueTitle}
               </CardTitle>
             </CardHeader>
-            {view.dueToday === 0 ? (
-              <div className="flex flex-col gap-4">
-                <p className="text-lg font-semibold">{ne.revision.dueEmpty}</p>
-                <p className="text-ink-muted">{ne.revision.dueEmptyBody}</p>
-                <DisabledAction badge={fill(ne.common.comingInPhase, { n: 8 })} reason={ne.revision.startReviewReason}>
-                  {ne.revision.startReview}
-                </DisabledAction>
-              </div>
-            ) : null}
+            <div className="flex flex-col gap-4">
+              {view.dueToday === 0 ? (
+                <>
+                  <p className="text-lg font-semibold">{ne.revision.dueEmpty}</p>
+                  <p className="text-ink-muted">{ne.revision.dueEmptyBody}</p>
+                </>
+              ) : (
+                <p className="text-3xl font-bold">{fill(ne.dashboard.unitWords, { n: view.dueToday })}</p>
+              )}
+              <DisabledAction badge={fill(ne.common.comingInPhase, { n: 8 })} reason={ne.revision.startReviewReason}>
+                {ne.revision.startReview}
+              </DisabledAction>
+            </div>
           </Card>
           <section
             aria-labelledby="demo-cards-title"
@@ -110,6 +116,18 @@ export default function RevisionPage() {
           </DisabledAction>
         </Card>
       </div>
+    </>
+  );
+}
+
+export default function RevisionPage() {
+  return (
+    <>
+      <PageHeader title={ne.revision.title} description={ne.revision.description} />
+      <RevisionNav />
+      <Suspense fallback={<PageSkeleton />}>
+        <RevisionContent />
+      </Suspense>
     </>
   );
 }

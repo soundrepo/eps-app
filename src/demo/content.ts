@@ -5,15 +5,28 @@
  * From Phase 3 the same records are seeded with origin = "demo" and can be removed in Settings.
  */
 import type {
-  DialogueView,
+  DialogueView as DialogueViewFull,
   ExpressionView,
-  GrammarPatternView,
+  GrammarPatternView as GrammarPatternViewFull,
   InfoNoteView,
-  LearningPartView,
-  LessonView,
+  LessonSummaryView,
+  LessonView as LessonViewFull,
   TopicView,
-  VocabItemView,
+  VocabItemView as VocabItemViewFull,
 } from "@/domain/views/content";
+
+type VocabItemView = Omit<VocabItemViewFull, "origin">;
+type GrammarPatternView = Omit<GrammarPatternViewFull, "origin">;
+type DialogueView = Omit<DialogueViewFull, "origin">;
+type LessonView = Omit<LessonViewFull, "origin" | "vocabulary" | "grammar" | "dialogues"> & {
+  vocabulary: readonly VocabItemView[];
+  grammar: readonly GrammarPatternView[];
+  dialogues: readonly DialogueView[];
+};
+interface LearningPartView {
+  key: LessonSummaryView["part"];
+  lessons: readonly LessonSummaryView[];
+}
 
 export const DEMO_TOPICS: readonly TopicView[] = [
   { id: "greeting", labelNe: "अभिवादन र परिचय" },

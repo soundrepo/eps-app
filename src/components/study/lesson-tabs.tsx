@@ -14,8 +14,14 @@ import { GrammarExplorer } from "./grammar-explorer";
 import { VocabCard } from "./vocab-card";
 
 /** The sections of a lesson, as tabs: vocabulary · grammar · dialogue · expressions · culture · practice · source. */
-export function LessonTabs({ lesson }: { lesson: LessonView }) {
-  const [romanization, setRomanization] = useState(false);
+export function LessonTabs({
+  lesson,
+  preferences,
+}: {
+  lesson: LessonView;
+  preferences: { translationDefault: boolean; romanization: boolean };
+}) {
+  const [romanization, setRomanization] = useState(preferences.romanization);
 
   return (
     <Tabs defaultValue="vocabulary">
@@ -46,12 +52,12 @@ export function LessonTabs({ lesson }: { lesson: LessonView }) {
       </TabsContent>
 
       <TabsContent value="grammar">
-        <GrammarExplorer items={lesson.grammar} defaultOpen={lesson.grammar[0]?.id} />
+        <GrammarExplorer items={lesson.grammar} defaultOpen={lesson.grammar[0]?.id} initialTranslation={preferences.translationDefault} />
       </TabsContent>
 
       <TabsContent value="dialogue" className="flex flex-col gap-4">
         {lesson.dialogues.map((d) => (
-          <DialogueStudy key={d.id} dialogue={d} headingLevel={3} />
+          <DialogueStudy key={d.id} dialogue={d} headingLevel={3} initialTranslation={preferences.translationDefault} />
         ))}
       </TabsContent>
 
@@ -106,7 +112,7 @@ export function LessonTabs({ lesson }: { lesson: LessonView }) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <SourceBadge source={lesson.source} />
+            <SourceBadge source={lesson.source} origin={lesson.origin} />
             {lesson.source === null ? <p className="leading-relaxed text-ink-muted">{ne.lesson.sourceDemoBody}</p> : null}
           </CardContent>
         </Card>

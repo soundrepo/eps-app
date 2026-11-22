@@ -71,15 +71,23 @@ function GrammarBody({ item, showTranslation }: { item: GrammarPatternView; show
             </ul>
           </section>
         ) : null}
-        <SourceBadge source={item.source} />
+        <SourceBadge source={item.source} origin={item.origin} />
       </div>
     </div>
   );
 }
 
 /** Grammar library: expandable patterns with Nepali explanations and an example-translation toggle. */
-export function GrammarExplorer({ items, defaultOpen }: { items: readonly GrammarPatternView[]; defaultOpen?: string }) {
-  const [showTranslation, setShowTranslation] = useState(true);
+export function GrammarExplorer({
+  items,
+  defaultOpen,
+  initialTranslation = true,
+}: {
+  items: readonly GrammarPatternView[];
+  defaultOpen?: string;
+  initialTranslation?: boolean;
+}) {
+  const [showTranslation, setShowTranslation] = useState(initialTranslation);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">

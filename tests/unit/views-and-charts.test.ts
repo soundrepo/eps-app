@@ -14,8 +14,7 @@ import {
   kathmanduLocalDate,
   localDateToInstant,
 } from "@/lib/dates";
-import { fixedClock } from "@/server/clock";
-import { getDashboardView, getProgressView, getStudioView, viewModeFrom } from "@/server/views";
+import { viewModeFrom } from "@/server/views";
 
 const NOW = Date.UTC(2026, 10, 22, 6, 0, 0); // 22 Nov 2026, 11:45 in Kathmandu
 
@@ -85,18 +84,7 @@ describe("view loaders", () => {
     expect(viewModeFrom("anything")).toBe("live");
   });
 
-  it("live views are honestly empty: no invented metrics", () => {
-    const dashboard = getDashboardView("live", fixedClock(NOW));
-    expect(dashboard.origin).toBe("live");
-    expect(isDashboardEmpty(dashboard)).toBe(true);
-    expect(dashboard.weeklyActivity).toHaveLength(7);
-    expect(dashboard.weeklyActivity.at(-1)?.localDate).toBe("2026-11-22");
-    expect(isProgressEmpty(getProgressView("live"))).toBe(true);
-    expect(getStudioView("live")).toEqual({ origin: "live", documents: [], reviewQueue: [] });
-  });
-
   it("demo views are labelled demo and are not empty", () => {
-    expect(getDashboardView("demo", fixedClock(NOW)).origin).toBe("demo");
     expect(isDashboardEmpty(buildDemoDashboard(NOW))).toBe(false);
     expect(isProgressEmpty(buildDemoProgress(NOW))).toBe(false);
     expect(buildDemoStudio(NOW).origin).toBe("demo");

@@ -1,13 +1,17 @@
 import { ArrowRight, Briefcase, CheckCircle2, CircleDashed, Lock, PencilLine } from "lucide-react";
 import type { Metadata, Route } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/shell/page-header";
+import { ContentEmpty } from "@/components/study/content-empty";
 import { StudyNav } from "@/components/study/study-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DemoBanner } from "@/components/ui/demo-banner";
 import { DisabledAction } from "@/components/ui/disabled-action";
 import { ProgressBar } from "@/components/ui/progress";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { HangulWatermark } from "@/components/ui/watermark";
 import type { LearningPartKey, LessonSummaryView } from "@/domain/views/content";
@@ -90,32 +94,17 @@ function LessonRow({ lesson }: { lesson: LessonSummaryView }) {
   );
 }
 
-export default function StudyPage() {
+async function LearningPath() {
+  await connection();
   const path = getLearningPath();
+  const total = path.items.reduce((n, p) => n + p.lessons.length, 0);
+  if (total === 0) return <ContentEmpty title={ne.study.emptyTitle} />;
   return (
-    <>
-      <PageHeader title={ne.study.title} description={ne.study.description} />
-      <StudyNav />
-      <div className="flex flex-col gap-8">
-        {path.origin === "demo" ? <DemoBanner kind="content" /> : null}
-
-        <section
-          aria-labelledby="hangul-title"
-          className="relative overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
-        >
-          <HangulWatermark text="가나다" className="absolute -right-4 -top-2 h-28 w-auto sm:h-36" />
-          <div className="relative flex flex-col gap-3 sm:max-w-xl">
-            <h2 id="hangul-title" className="text-xl font-bold">
-              {ne.study.hangulTitle}
-            </h2>
-            <p className="text-ink-muted">{ne.study.hangulBody}</p>
-            <DisabledAction variant="secondary" badge={fill(ne.common.comingInPhase, { n: 9 })} reason={ne.study.hangulReason}>
-              {ne.study.hangulAction}
-            </DisabledAction>
-          </div>
-        </section>
-
-        {path.items.map((part) => (
+    <div className="flex flex-col gap-8">
+      {path.origin === "demo" ? <DemoBanner kind="content" /> : null}
+      {path.items
+        .filter((part) => part.lessons.length > 0 || part.key === "workplace")
+        .map((part) => (
           <section key={part.key} aria-labelledby={`part-${part.key}`} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
               <h2 id={`part-${part.key}`} className="flex items-center gap-3 text-xl font-bold">
@@ -137,6 +126,34 @@ export default function StudyPage() {
             )}
           </section>
         ))}
+    </div>
+  );
+}
+
+export default function StudyPage() {
+  return (
+    <>
+      <PageHeader title={ne.study.title} description={ne.study.description} />
+      <StudyNav />
+      <div className="flex flex-col gap-8">
+        <section
+          aria-labelledby="hangul-title"
+          className="relative overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+        >
+          <HangulWatermark text="가나다" className="absolute -right-4 -top-2 h-28 w-auto sm:h-36" />
+          <div className="relative flex flex-col gap-3 sm:max-w-xl">
+            <h2 id="hangul-title" className="text-xl font-bold">
+              {ne.study.hangulTitle}
+            </h2>
+            <p className="text-ink-muted">{ne.study.hangulBody}</p>
+            <DisabledAction variant="secondary" badge={fill(ne.common.comingInPhase, { n: 9 })} reason={ne.study.hangulReason}>
+              {ne.study.hangulAction}
+            </DisabledAction>
+          </div>
+        </section>
+        <Suspense fallback={<PageSkeleton />}>
+          <LearningPath />
+        </Suspense>
       </div>
     </>
   );

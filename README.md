@@ -7,7 +7,7 @@ service or API key is needed.
 > Independent study tool. Not affiliated with the Government of Nepal, the EPS Korea Section or
 > HRD Korea. Mock scores are practice feedback only.
 
-**Status:** Phase 2 (designed screens) of 12. Learning screens show clearly labelled original demo content until the textbook is imported. See [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md).
+**Status:** Phase 3 (database, demo seed, backup/restore) of 12. Learning screens show clearly labelled original demo content (removable in Settings) until the textbook is imported. See [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md).
 
 ## Requirements
 
@@ -67,6 +67,7 @@ Both servers listen on `127.0.0.1` only. To test on a phone over trusted Wi-Fi, 
 | `npm run check` | lint + typecheck + test + build |
 | `npm run db:generate` | Create a migration after editing `src/server/db/schema.ts` |
 | `npm run db:migrate` | Apply migrations now (the app also does this automatically) |
+| `npm run backup:restore -- <file> [--yes]` | Check, then restore a JSON or full ZIP backup (stop the app first) |
 
 The first `npm run test:e2e` on a new machine may need the browser installed:
 
@@ -83,13 +84,15 @@ data/
   db/app.sqlite      SQLite database (WAL mode)
   sources/           imported textbook PDFs (Phase 4)
   media/             audio and images (Phase 5)
-  backups/           backup files (Phase 3)
+  backups/           full backups, safety snapshots before restores
 ```
 
 - `data/` is excluded from Git and is never served as public static files.
 - **Do not put `DATA_DIR` inside OneDrive, Dropbox or another synced folder**, because syncing can
   corrupt SQLite files. Settings → System status warns if it is.
-- Backup and restore arrive in Phase 3. Until then, stop the app and copy the whole `data` folder.
+- Back up from **Settings → डाटा र ब्याकअप** (JSON, or a full ZIP with PDFs and audio). Restoring a
+  JSON backup works in the app; full ZIP restores run from the terminal. See
+  [`docs/BACKUP_RESTORE.md`](docs/BACKUP_RESTORE.md).
 
 ## Project layout
 

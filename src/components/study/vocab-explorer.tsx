@@ -16,11 +16,19 @@ import { VocabCard } from "./vocab-card";
  * Searchable, filterable dictionary. Everything runs in the browser over the provided items,
  * so it works offline. Romanization is off by default (learn Hangul directly).
  */
-export function VocabExplorer({ items, topics }: { items: readonly VocabItemView[]; topics: readonly TopicView[] }) {
+export function VocabExplorer({
+  items,
+  topics,
+  initialRomanization = false,
+}: {
+  items: readonly VocabItemView[];
+  topics: readonly TopicView[];
+  initialRomanization?: boolean;
+}) {
   const [query, setQuery] = useState("");
   const [topicId, setTopicId] = useState<string>("all");
   const [partOfSpeech, setPartOfSpeech] = useState<PartOfSpeech | "all">("all");
-  const [romanization, setRomanization] = useState(false);
+  const [romanization, setRomanization] = useState(initialRomanization);
   const [selfTest, setSelfTest] = useState(false);
   const [revealed, setRevealed] = useState<ReadonlySet<string>>(new Set());
   const romanHintId = useId();

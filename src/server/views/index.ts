@@ -1,37 +1,41 @@
 import "server-only";
-import {
-  DEMO_DIALOGUES,
-  DEMO_GRAMMAR,
-  DEMO_LEARNING_PATH,
-  DEMO_LESSONS,
-  DEMO_TOPICS,
-  DEMO_VOCABULARY,
-} from "@/demo/content";
+import { count, eq } from "drizzle-orm";
 import { buildDemoDashboard, buildDemoProgress } from "@/demo/learner";
 import { buildDemoStudio } from "@/demo/studio";
+import type { ContentOrigin, QuestionFamily, Section } from "@/domain/model/enums";
+import { streakDays } from "@/domain/progress/streak";
 import type {
   Collection,
+  DataOrigin,
   DialogueView,
   GrammarPatternView,
+  LearningPartKey,
   LearningPartView,
   LessonView,
+  SourceRefView,
   TopicView,
   VocabItemView,
 } from "@/domain/views/content";
 import type { ExamCentreView } from "@/domain/views/exam";
-import type { DashboardView, ProgressView, RevisionView } from "@/domain/views/learner";
+import type { DashboardView, FamilyAccuracy, ProgressView, RevisionView } from "@/domain/views/learner";
 import type { StudioView } from "@/domain/views/studio";
 import { kathmanduLocalDate } from "@/lib/dates";
 import { systemClock, type Clock } from "../clock";
+import { getDb, type DbHandle } from "../db/client";
+import { vocabularyEntries } from "../db/schema";
+import * as content from "../repositories/content";
+import { countPublishedQuestions } from "../repositories/exam-config";
+import * as stats from "../repositories/learner-stats";
+import { META, getMeta } from "../repositories/meta";
+import { getOrCreateActiveProfile } from "../repositories/profile";
+import * as studio from "../repositories/studio";
 
 /**
- * View loaders: the only place pages get screen data from.
+ * View loaders: the only place pages get screen data from. They read the database through the
+ * repositories and map rows to the typed view models the screens render.
  *
- * Phase 2 status — no content or learner tables exist yet (they arrive in Phase 3), so:
- *  - learning content returns the clearly labelled DEMO fixtures (origin: "demo");
- *  - learner/exam/studio views return the honest empty "live" state, plus a demo variant that
- *    pages show only under an explicit "डेमो पूर्वावलोकन" switch.
- * When the repositories land, these functions switch to real queries without the screens changing.
+ * Callers must have opted out of prerendering first (`await connection()` inside <Suspense>),
+ * because better-sqlite3 queries are synchronous.
  */
 
 export type ViewMode = "live" | "demo";
@@ -43,75 +47,343 @@ export function viewModeFrom(preview: string | string[] | undefined): ViewMode {
 
 const DAY = 24 * 60 * 60 * 1000;
 
-function emptyWeek(now: number) {
-  return Array.from({ length: 7 }, (_, i) => ({ localDate: kathmanduLocalDate(now - (6 - i) * DAY), minutes: 0 }));
+interface Deps {
+  handle?: DbHandle;
+  clock?: Clock;
+}
+const deps = (d: Deps = {}) => ({ db: (d.handle ?? getDb()).db, clock: d.clock ?? systemClock });
+
+/** "demo" when everything shown is demo content; otherwise "live". */
+function collectionOrigin(origins: readonly ContentOrigin[]): DataOrigin {
+  return origins.length > 0 && origins.every((o) => o === "demo") ? "demo" : "live";
 }
 
-export function getDashboardView(mode: ViewMode, clock: Clock = systemClock): DashboardView {
+function firstRef(refs: readonly content.SourceRefRow[], id: string): SourceRefView | null {
+  const r = refs.find((x) => x.entityId === id);
+  return r ? { documentTitle: r.documentTitle, pageFrom: r.pageFrom, pageTo: r.pageTo ?? undefined } : null;
+}
+
+export interface SettingsView {
+  profile: { displayName: string; dailyGoalMinutes: number; examDate: string; targetSector: string };
+  studyPreferences: { translationDefault: boolean; romanization: boolean };
+  demoCounts: { vocabulary: number; grammar: number; dialogues: number; lessons: number; questions: number };
+  lastBackupAt: number | null;
+}
+
+export function getSettingsView(d?: Deps): SettingsView {
+  const { db, clock } = deps(d);
+  const profile = getOrCreateActiveProfile(db, clock);
+  const demo = content.countByOrigin(db, "demo");
+  const lastBackup = getMeta(db, META.lastBackupAt);
+  return {
+    profile: {
+      displayName: profile.displayName ?? "",
+      dailyGoalMinutes: profile.dailyGoalMinutes,
+      examDate: profile.examDate ?? "",
+      targetSector: profile.targetSector ?? "",
+    },
+    studyPreferences: profile.studyPreferences,
+    demoCounts: {
+      vocabulary: demo.vocabulary,
+      grammar: demo.grammar,
+      dialogues: demo.dialogues,
+      lessons: demo.lessons,
+      questions: demo.questions,
+    },
+    lastBackupAt: lastBackup ? Number(lastBackup) : null,
+  };
+}
+
+/** The learner's study defaults (translation visible, romanization) for study screens. */
+export function getStudyPreferences(d?: Deps): { translationDefault: boolean; romanization: boolean } {
+  const { db, clock } = deps(d);
+  return getOrCreateActiveProfile(db, clock).studyPreferences;
+}
+
+/* ───────────────────────────────── content ───────────────────────────────── */
+
+function toVocabViews(db: DbHandle["db"], rows: readonly content.VocabularyRow[]): VocabItemView[] {
+  const refs = content.listSourceRefs(db, "vocabulary", rows.map((r) => r.id));
+  return rows.map((r) => ({
+    id: r.id,
+    hangul: r.hangul,
+    meaningNe: r.meaningNe,
+    partOfSpeech: r.partOfSpeech,
+    topicId: r.topicId ?? "",
+    exampleKo: r.exampleKo ?? undefined,
+    exampleNe: r.exampleNe ?? undefined,
+    source: firstRef(refs, r.id),
+    origin: r.origin,
+  }));
+}
+
+function toGrammarViews(db: DbHandle["db"], rows: readonly content.GrammarRow[]): GrammarPatternView[] {
+  const refs = content.listSourceRefs(db, "grammar", rows.map((r) => r.id));
+  return rows.map((g) => ({
+    id: g.id,
+    pattern: g.pattern,
+    titleNe: g.titleNe,
+    meaningNe: g.meaningNe,
+    formNe: g.formNe,
+    explanationNe: g.explanationNe,
+    examples: g.examples.map((e) => ({ ko: e.korean, ne: e.nepali })),
+    mistakes: g.mistakes,
+    level: Math.min(3, Math.max(1, g.level)) as 1 | 2 | 3,
+    source: firstRef(refs, g.id),
+    origin: g.origin,
+  }));
+}
+
+function toDialogueViews(db: DbHandle["db"], rows: readonly content.DialogueRow[]): DialogueView[] {
+  const refs = content.listSourceRefs(db, "dialogue", rows.map((r) => r.id));
+  return rows.map((d) => ({
+    id: d.id,
+    titleKo: d.titleKo,
+    titleNe: d.titleNe,
+    contextNe: d.contextNe ?? "",
+    lines: d.lines.map((l) => ({ id: l.id, speaker: l.speakerLabel, ko: l.textKo, ne: l.textNe })),
+    audioId: d.audioAssetId,
+    source: firstRef(refs, d.id),
+    origin: d.origin,
+  }));
+}
+
+export function getVocabulary(d?: Deps): Collection<VocabItemView> & { topics: readonly TopicView[] } {
+  const { db } = deps(d);
+  const items = toVocabViews(db, content.listPublishedVocabulary(db));
+  const used = new Set(items.map((i) => i.topicId));
+  const topics = content
+    .listTopics(db)
+    .filter((t) => used.has(t.id))
+    .map((t) => ({ id: t.id, labelNe: t.nameNe }));
+  return { origin: collectionOrigin(items.map((i) => i.origin)), items, topics };
+}
+
+export function getGrammar(d?: Deps): Collection<GrammarPatternView> {
+  const { db } = deps(d);
+  const items = toGrammarViews(db, content.listPublishedGrammar(db));
+  return { origin: collectionOrigin(items.map((i) => i.origin)), items };
+}
+
+export function getDialogues(d?: Deps): Collection<DialogueView> {
+  const { db } = deps(d);
+  const items = toDialogueViews(db, content.listPublishedDialogues(db));
+  return { origin: collectionOrigin(items.map((i) => i.origin)), items };
+}
+
+const PART_ORDER: LearningPartKey[] = ["basics", "daily", "workplace"];
+
+export function getLearningPath(d?: Deps): Collection<LearningPartView> {
+  const { db, clock } = deps(d);
+  const profile = getOrCreateActiveProfile(db, clock);
+  const progress = stats.lessonProgressMap(db, profile.id);
+  const chapterPart = new Map(content.listChapters(db).map((c) => [c.id, c.part]));
+  const lessons = content.listPublishedLessons(db);
+  const items: LearningPartView[] = PART_ORDER.map((key) => ({
+    key,
+    lessons: lessons
+      .filter((l) => chapterPart.get(l.chapterId) === key)
+      .map((l) => {
+        const p = progress.get(l.id);
+        return {
+          id: l.id,
+          number: l.number,
+          part: key,
+          titleKo: l.titleKo,
+          titleNe: l.titleNe,
+          status: (p?.status ?? "not_started") as LessonView["status"],
+          progressPercent: p?.percent ?? 0,
+          available: l.hasContent,
+        };
+      }),
+  }));
+  return { origin: collectionOrigin(lessons.map((l) => l.origin)), items };
+}
+
+export function getLesson(lessonId: string, d?: Deps): LessonView | null {
+  const { db, clock } = deps(d);
+  const lesson = content.getPublishedLesson(db, lessonId);
+  if (!lesson) return null;
+  const vocabulary = toVocabViews(db, content.listPublishedVocabulary(db, lessonId));
+  const grammar = toGrammarViews(db, content.listPublishedGrammar(db, lessonId));
+  const dialogues = toDialogueViews(db, content.listPublishedDialogues(db, lessonId));
+  if (!vocabulary.length && !grammar.length && !dialogues.length) return null; // listed but not ready
+  const chapterPart = content.listChapters(db).find((c) => c.id === lesson.chapterId)?.part;
+  const progress = stats.lessonProgressMap(db, getOrCreateActiveProfile(db, clock).id).get(lessonId);
+  const refs = content.listSourceRefs(db, "lesson", [lessonId]);
+  return {
+    id: lesson.id,
+    number: lesson.number,
+    part: (chapterPart === "daily" || chapterPart === "workplace" ? chapterPart : "basics") as LearningPartKey,
+    titleKo: lesson.titleKo,
+    titleNe: lesson.titleNe,
+    status: (progress?.status ?? "not_started") as LessonView["status"],
+    progressPercent: progress?.percent ?? 0,
+    available: true,
+    objectivesNe: lesson.objectivesNe,
+    vocabulary,
+    grammar,
+    dialogues,
+    expressions: content
+      .listPublishedExpressions(db, lessonId)
+      .map((e) => ({ id: e.id, ko: e.korean, ne: e.nepali, situationNe: e.situationNe ?? "" })),
+    info: content.listPublishedInfo(db, lessonId).map((n) => ({ titleNe: n.titleNe, bodyNe: n.bodyNe })),
+    source: firstRef(refs, lessonId),
+    origin: lesson.origin,
+  };
+}
+
+/* ─────────────────────────────── learner data ─────────────────────────────── */
+
+function familyAccuracy(rows: ReturnType<typeof stats.accuracyBreakdown>): FamilyAccuracy[] {
+  return rows
+    .filter((r) => r.family && r.section)
+    .map((r) => ({ key: r.family as QuestionFamily, section: r.section as Section, correct: r.correct, total: r.total }));
+}
+
+export function getDashboardView(mode: ViewMode, d?: Deps): DashboardView {
+  const { db, clock } = deps(d);
   const now = clock.now();
   if (mode === "demo") return buildDemoDashboard(now);
+
+  const profile = getOrCreateActiveProfile(db, clock);
+  const today = kathmanduLocalDate(now);
+  const weekStart = kathmanduLocalDate(now - 6 * DAY);
+  const minutes = stats.minutesByDay(db, profile.id, weekStart);
+  const weeklyActivity = Array.from({ length: 7 }, (_, i) => {
+    const localDate = kathmanduLocalDate(now - (6 - i) * DAY);
+    return { localDate, minutes: minutes.get(localDate) ?? 0 };
+  });
+  const due = stats.countReviewsDue(db, profile.id, now);
+  const cont = stats.lastLessonInProgress(db, profile.id);
+  const weakAreas = familyAccuracy(stats.accuracyBreakdown(db, profile.id))
+    .filter((f) => f.total >= 5)
+    .sort((a, b) => a.correct / a.total - b.correct / b.total)
+    .slice(0, 3);
+
   return {
     origin: "live",
-    learnerName: null,
-    continueLesson: null,
-    plan: [],
-    streakDays: 0,
-    reviewsDue: 0,
-    wordsMastered: 0,
-    weeklyActivity: emptyWeek(now),
-    recentScores: [],
-    weakAreas: [],
-    examDate: null,
+    learnerName: profile.displayName,
+    continueLesson: cont ? { lessonId: cont.lessonId, titleKo: cont.titleKo, titleNe: cont.titleNe, progressPercent: cont.percent } : null,
+    plan: [
+      { key: "minutes", done: minutes.get(today) ?? 0, target: profile.dailyGoalMinutes },
+      ...(due > 0 ? [{ key: "reviews" as const, done: 0, target: due }] : []),
+    ],
+    streakDays: streakDays(stats.activeDays(db, profile.id), today),
+    reviewsDue: due,
+    wordsMastered: stats.countMasteredWords(db, profile.id),
+    weeklyActivity,
+    recentScores: stats
+      .recentSubmittedAttempts(db, profile.id, 3)
+      .map((a) => ({ attemptId: a.attemptId, takenAt: a.takenAt ?? now, scorePoints: a.scorePoints ?? 0, maxPoints: a.maxPoints })),
+    weakAreas,
+    examDate: profile.examDate,
   };
 }
 
-export function getProgressView(mode: ViewMode, clock: Clock = systemClock): ProgressView {
-  if (mode === "demo") return buildDemoProgress(clock.now());
+export function getProgressView(mode: ViewMode, d?: Deps): ProgressView {
+  const { db, clock } = deps(d);
+  const now = clock.now();
+  if (mode === "demo") return buildDemoProgress(now);
+
+  const profile = getOrCreateActiveProfile(db, clock);
+  const totals = stats.progressTotals(db, profile.id);
+  const firstWeekStart = kathmanduLocalDate(now - (8 * 7 - 1) * DAY);
+  const byDay = stats.minutesByDay(db, profile.id, firstWeekStart);
+  const weeklyMinutes = Array.from({ length: 8 }, (_, w) => {
+    let sum = 0;
+    for (let i = 0; i < 7; i++) sum += byDay.get(kathmanduLocalDate(now - ((7 - w) * 7 + (6 - i)) * DAY)) ?? 0;
+    return { weekStart: kathmanduLocalDate(now - ((7 - w) * 7 + 6) * DAY), minutes: sum };
+  });
+  const families = familyAccuracy(stats.accuracyBreakdown(db, profile.id));
+  const sectionAccuracy = (["reading", "listening"] as const)
+    .map((key) => {
+      const fs = families.filter((f) => f.section === key);
+      return { key, correct: fs.reduce((a, f) => a + f.correct, 0), total: fs.reduce((a, f) => a + f.total, 0) };
+    })
+    .filter((s) => s.total > 0);
+  const publishedVocab = db.select({ n: count() }).from(vocabularyEntries).where(eq(vocabularyEntries.status, "published")).get()?.n ?? 0;
+
   return {
     origin: "live",
-    totals: { minutes: 0, activeDays: 0, reviewsDone: 0, mocksTaken: 0 },
-    weeklyMinutes: [],
-    scoreHistory: [],
-    sectionAccuracy: [],
-    familyAccuracy: [],
-    vocabulary: { new: 0, learning: 0, mastered: 0 },
+    totals,
+    weeklyMinutes: totals.minutes > 0 ? weeklyMinutes : [],
+    scoreHistory: stats
+      .recentSubmittedAttempts(db, profile.id, 20)
+      .map((a) => ({ attemptId: a.attemptId, takenAt: a.takenAt ?? now, scorePoints: a.scorePoints ?? 0, maxPoints: a.maxPoints })),
+    sectionAccuracy,
+    familyAccuracy: families,
+    vocabulary: stats.vocabularyStates(db, profile.id, publishedVocab),
   };
 }
 
-export function getStudioView(mode: ViewMode, clock: Clock = systemClock): StudioView {
+export function getRevisionView(d?: Deps): RevisionView {
+  const { db, clock } = deps(d);
+  const profile = getOrCreateActiveProfile(db, clock);
+  return {
+    origin: "live",
+    dueToday: stats.countReviewsDue(db, profile.id, clock.now()),
+    mistakes: stats.countOpenMistakes(db, profile.id),
+    bookmarks: stats.countBookmarks(db, profile.id),
+  };
+}
+
+export function getExamCentreView(d?: Deps): ExamCentreView {
+  const { db, clock } = deps(d);
+  const profile = getOrCreateActiveProfile(db, clock);
+  const bank = countPublishedQuestions(db);
+  return {
+    bank: { ...bank, mistakes: stats.countOpenMistakes(db, profile.id) },
+    history: stats
+      .recentSubmittedAttempts(db, profile.id, 20)
+      .map((a) => ({ attemptId: a.attemptId, takenAt: a.takenAt ?? 0, scorePoints: a.scorePoints ?? 0, maxPoints: a.maxPoints })),
+  };
+}
+
+export function getStudioView(mode: ViewMode, d?: Deps): StudioView {
+  const { db, clock } = deps(d);
   if (mode === "demo") return buildDemoStudio(clock.now());
-  return { origin: "live", documents: [], reviewQueue: [] };
-}
-
-export function getRevisionView(): RevisionView {
-  return { origin: "live", dueToday: 0, mistakes: 0, bookmarks: 0 };
-}
-
-export function getExamCentreView(): ExamCentreView {
-  return { bank: { reading: 0, listening: 0, mistakes: 0 }, history: [] };
-}
-
-export function getLearningPath(): Collection<LearningPartView> {
-  return { origin: "demo", items: DEMO_LEARNING_PATH };
-}
-
-export function getLesson(lessonId: string): (LessonView & { origin: "demo" }) | null {
-  const lesson = DEMO_LESSONS.find((l) => l.id === lessonId && l.available);
-  return lesson ? { ...lesson, origin: "demo" } : null;
-}
-
-export function listLessonIds(): string[] {
-  return DEMO_LESSONS.filter((l) => l.available).map((l) => l.id);
-}
-
-export function getVocabulary(): Collection<VocabItemView> & { topics: readonly TopicView[] } {
-  return { origin: "demo", items: DEMO_VOCABULARY, topics: DEMO_TOPICS };
-}
-
-export function getGrammar(): Collection<GrammarPatternView> {
-  return { origin: "demo", items: DEMO_GRAMMAR };
-}
-
-export function getDialogues(): Collection<DialogueView> {
-  return { origin: "demo", items: DEMO_DIALOGUES };
+  const queue = studio.listReviewQueue(db);
+  const pagesFor = (type: "vocabulary" | "grammar" | "dialogue" | "question" | "info") =>
+    studio.firstSourcePages(
+      db,
+      type,
+      queue.filter((q) => q.type === (type === "info" ? "culture" : type)).map((q) => q.id),
+    );
+  const pages = new Map([
+    ...pagesFor("vocabulary"),
+    ...pagesFor("grammar"),
+    ...pagesFor("dialogue"),
+    ...pagesFor("question"),
+    ...pagesFor("info"),
+  ]);
+  return {
+    origin: "live",
+    documents: studio.listDocumentsWithQuality(db).map((doc) => ({
+      id: doc.id,
+      title: doc.title,
+      edition: doc.edition ?? "",
+      pageCount: doc.pageCount ?? 0,
+      importedAt: doc.importedAt,
+      permission: doc.permissionStatus,
+      quality: {
+        ok: doc.quality.ok ?? 0,
+        blank: doc.quality.blank ?? 0,
+        low_text: doc.quality.low_text ?? 0,
+        no_text: doc.quality.no_text ?? 0,
+        garbled: doc.quality.garbled ?? 0,
+        error: doc.quality.error ?? 0,
+      },
+      mappedChapters: doc.mappedChapters,
+    })),
+    reviewQueue: queue.map((q) => ({
+      id: q.id,
+      type: q.type,
+      titleKo: q.titleKo,
+      titleNe: q.titleNe,
+      status: q.status,
+      sourcePage: pages.get(q.id) ?? null,
+      issues: 0,
+    })),
+  };
 }

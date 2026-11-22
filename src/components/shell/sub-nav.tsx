@@ -3,6 +3,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { cn } from "@/lib/cn";
 
 export interface SubNavItem {
@@ -13,13 +14,20 @@ export interface SubNavItem {
 }
 
 /** Secondary navigation within a section (e.g. Study: path · dictionary · grammar · listening). */
-export function SubNav({ label, items, className }: { label: string; items: readonly SubNavItem[]; className?: string }) {
-  const pathname = usePathname();
+interface SubNavProps {
+  label: string;
+  items: readonly SubNavItem[];
+  className?: string;
+}
+
+function SubNavView({ label, items, className, pathname }: SubNavProps & { pathname: string | null }) {
   return (
     <nav aria-label={label} className={cn("-mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0", className)}>
       <ul className="flex w-max gap-1 rounded-[var(--radius-control)] bg-surface-sunken p-1">
         {items.map((item) => {
-          const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const active =
+            pathname !== null &&
+            (item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`));
           return (
             <li key={item.href}>
               <Link
@@ -37,5 +45,18 @@ export function SubNav({ label, items, className }: { label: string; items: read
         })}
       </ul>
     </nav>
+  );
+}
+
+function SubNavWithPath(props: SubNavProps) {
+  return <SubNavView {...props} pathname={usePathname()} />;
+}
+
+/** Secondary navigation within a section (e.g. Study: path · dictionary · grammar · listening). */
+export function SubNav(props: SubNavProps) {
+  return (
+    <Suspense fallback={<SubNavView {...props} pathname={null} />}>
+      <SubNavWithPath {...props} />
+    </Suspense>
   );
 }

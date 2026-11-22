@@ -19,6 +19,7 @@ const item = (id: string, hangul: string, meaningNe: string, extra: Partial<Voca
   partOfSpeech: "noun",
   topicId: "work",
   source: null,
+  origin: "demo",
   ...extra,
 });
 

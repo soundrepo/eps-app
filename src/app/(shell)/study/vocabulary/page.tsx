@@ -1,17 +1,32 @@
 import { Star } from "lucide-react";
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { PageHeader } from "@/components/shell/page-header";
+import { ContentEmpty } from "@/components/study/content-empty";
 import { StudyNav } from "@/components/study/study-nav";
 import { VocabExplorer } from "@/components/study/vocab-explorer";
 import { DemoBanner } from "@/components/ui/demo-banner";
 import { DisabledAction } from "@/components/ui/disabled-action";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { fill, ne } from "@/i18n";
-import { getVocabulary } from "@/server/views";
+import { getStudyPreferences, getVocabulary } from "@/server/views";
 
 export const metadata: Metadata = { title: ne.vocab.title };
 
-export default function VocabularyPage() {
+async function Vocabulary() {
+  await connection();
   const vocab = getVocabulary();
+  if (!vocab.items.length) return <ContentEmpty title={ne.vocab.emptyTitle} />;
+  return (
+    <div className="flex flex-col gap-6">
+      {vocab.origin === "demo" ? <DemoBanner kind="content" /> : null}
+      <VocabExplorer items={vocab.items} topics={vocab.topics} initialRomanization={getStudyPreferences().romanization} />
+    </div>
+  );
+}
+
+export default function VocabularyPage() {
   return (
     <>
       <PageHeader
@@ -30,10 +45,9 @@ export default function VocabularyPage() {
         }
       />
       <StudyNav />
-      <div className="flex flex-col gap-6">
-        {vocab.origin === "demo" ? <DemoBanner kind="content" /> : null}
-        <VocabExplorer items={vocab.items} topics={vocab.topics} />
-      </div>
+      <Suspense fallback={<PageSkeleton />}>
+        <Vocabulary />
+      </Suspense>
     </>
   );
 }
