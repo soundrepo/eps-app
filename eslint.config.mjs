@@ -41,6 +41,8 @@ const eslintConfig = defineConfig([
     "coverage/**",
     "data/**",
     "data-e2e/**",
+    // Copied PDF.js library assets.
+    "public/pdfjs/**",
   ]),
 ]);
 

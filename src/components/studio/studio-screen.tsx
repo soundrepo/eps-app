@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   BookCheck,
   FileSearch,
   FileText,
@@ -9,17 +10,23 @@ import {
   ScanText,
   ShieldCheck,
 } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { SegmentedBar } from "@/components/charts/segmented-bar";
 import { PageHeader } from "@/components/shell/page-header";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DemoBadge, DemoBanner } from "@/components/ui/demo-banner";
 import { DisabledAction } from "@/components/ui/disabled-action";
 import { PreviewSwitch } from "@/components/ui/preview-switch";
 import { EmptyState } from "@/components/ui/states";
 import type { SourceDocumentView, StudioView } from "@/domain/views/studio";
+import { CURRENT_PHASE } from "@/config/roadmap";
 import { fill, ne } from "@/i18n";
+import { cn } from "@/lib/cn";
 import { formatDualDateNe } from "@/lib/dates";
+import { langOf } from "@/lib/lang";
 import { ReviewQueue } from "./review-queue";
 
 const steps = [
@@ -50,15 +57,24 @@ function Pipeline() {
             </div>
             <p className="font-semibold">{s.title}</p>
             <p className="text-sm text-ink-muted">{s.desc}</p>
-            <Badge tone="warm" className="self-start">
-              {fill(ne.roadmap.phase, { n: s.phase })}
-            </Badge>
+            {s.phase < CURRENT_PHASE ? (
+              <Badge tone="success" className="self-start">
+                {ne.studio.stepAvailable}
+              </Badge>
+            ) : (
+              <Badge tone="warm" className="self-start">
+                {fill(ne.roadmap.phase, { n: s.phase })}
+              </Badge>
+            )}
           </li>
         ))}
       </ol>
     </Card>
   );
 }
+
+const permissionTone = { permitted: "success", personal_use: "accent", unknown: "warning", restricted: "danger" } as const;
+const statusTone = { pending: "neutral", running: "accent", completed: "success", partial: "warning", failed: "danger" } as const;
 
 function DocumentCard({ doc, demo }: { doc: SourceDocumentView; demo: boolean }) {
   const q = doc.quality;
@@ -70,7 +86,9 @@ function DocumentCard({ doc, demo }: { doc: SourceDocumentView; demo: boolean })
             <FileText className="size-6" />
           </span>
           <div>
-            <h3 className="font-semibold">{doc.title}</h3>
+            <h3 className="font-semibold" lang={langOf(doc.title)}>
+              {doc.title}
+            </h3>
             <p className="text-sm text-ink-muted">
               {doc.edition} · {fill(ne.studio.pages, { n: doc.pageCount })} · {fill(ne.studio.importedOn, { date: formatDualDateNe(doc.importedAt) })}
             </p>
@@ -78,11 +96,12 @@ function DocumentCard({ doc, demo }: { doc: SourceDocumentView; demo: boolean })
         </div>
         <div className="flex flex-wrap gap-2">
           {demo ? <DemoBadge /> : null}
-          <Badge tone="success">
+          <Badge tone={permissionTone[doc.permission]}>
             <ShieldCheck aria-hidden="true" />
-            {ne.studio.permissionPermitted}
+            {ne.sources.permission[doc.permission]}
           </Badge>
-          <Badge tone="accent">{fill(ne.studio.mappedChapters, { n: doc.mappedChapters })}</Badge>
+          {doc.extractionStatus !== "completed" ? <Badge tone={statusTone[doc.extractionStatus]}>{ne.sources.status[doc.extractionStatus]}</Badge> : null}
+          {doc.mappedChapters ? <Badge tone="accent">{fill(ne.studio.mappedChapters, { n: doc.mappedChapters })}</Badge> : null}
         </div>
       </header>
       <div className="flex flex-col gap-2">
@@ -99,10 +118,26 @@ function DocumentCard({ doc, demo }: { doc: SourceDocumentView; demo: boolean })
           ]}
         />
       </div>
-      <DisabledAction variant="outline" size="sm" reason={ne.studio.openDocumentReason}>
-        {ne.studio.openDocument}
-      </DisabledAction>
+      {demo ? (
+        <DisabledAction variant="outline" size="sm" reason={ne.studio.openDocumentReason}>
+          {ne.studio.openDocument}
+        </DisabledAction>
+      ) : (
+        <Link href={`/studio/sources/${doc.id}` as Route} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "self-start")}>
+          {ne.studio.openDocument}
+          <ArrowRight aria-hidden="true" />
+        </Link>
+      )}
     </article>
+  );
+}
+
+function ImportLink({ variant = "primary" }: { variant?: "primary" | "outline" }) {
+  return (
+    <Link href="/studio/sources/new" className={cn(buttonVariants({ variant }), "self-start")}>
+      <FileUp aria-hidden="true" />
+      {ne.studio.importAction}
+    </Link>
   );
 }
 
@@ -128,6 +163,7 @@ export function StudioScreen({ view }: { view: StudioView }) {
               {view.documents.map((doc) => (
                 <DocumentCard key={doc.id} doc={doc} demo={demo} />
               ))}
+              {demo ? null : <ImportLink variant="outline" />}
             </div>
           ) : (
             <div className="flex flex-col gap-4">
@@ -139,9 +175,7 @@ export function StudioScreen({ view }: { view: StudioView }) {
                 </p>
                 <p className="text-sm text-ink-muted">{ne.studio.pendingBook}</p>
               </div>
-              <DisabledAction icon={<FileUp aria-hidden="true" />} badge={fill(ne.common.comingInPhase, { n: 4 })} reason={ne.studio.importReason}>
-                {ne.studio.importAction}
-              </DisabledAction>
+              <ImportLink />
             </div>
           )}
         </Card>

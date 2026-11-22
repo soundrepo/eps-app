@@ -366,6 +366,7 @@ export function getStudioView(mode: ViewMode, d?: Deps): StudioView {
       pageCount: doc.pageCount ?? 0,
       importedAt: doc.importedAt,
       permission: doc.permissionStatus,
+      extractionStatus: doc.extractionStatus,
       quality: {
         ok: doc.quality.ok ?? 0,
         blank: doc.quality.blank ?? 0,

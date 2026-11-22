@@ -6,6 +6,7 @@ import { fixedClock } from "@/server/clock";
 import { learnerProfiles, studySessions, vocabularyEntries } from "@/server/db/schema";
 import { isSameOrigin } from "@/server/http/same-origin";
 import { countByOrigin } from "@/server/repositories/content";
+import { META, getMeta } from "@/server/repositories/meta";
 import { getOrCreateActiveProfile, updateProfile } from "@/server/repositories/profile";
 import {
   BACKUP_TABLES,
@@ -13,6 +14,7 @@ import {
   createFullBackup,
   exportJsonBackup,
   parseBackup,
+  recordBackup,
   restoreBackup,
   snapshotDatabase,
   type BackupDocument,
@@ -69,6 +71,15 @@ describe("JSON backup", () => {
     expect(countByOrigin(t.db, "demo").vocabulary).toBe(22);
     // Full-text index rebuilt through the triggers.
     expect(t.sqlite.prepare("select rowid from vocabulary_fts where vocabulary_fts match ?").all('"안전모"')).toHaveLength(1);
+  });
+
+  it("restoring an older backup keeps the record of the newer backup made on this device", () => {
+    const doc = exportJsonBackup(t, clock); // taken before any backup was recorded
+    const later = fixedClock(clock.now() + 60_000);
+    recordBackup(t, later);
+    restoreBackup(t, parseBackup(JSON.stringify(doc)), { dryRun: false, clock: later });
+    expect(getMeta(t.db, META.lastBackupAt)).toBe(String(later.now()));
+    expect(getMeta(t.db, META.lastRestoreAt)).toBe(String(later.now()));
   });
 
   it("a dry run validates everything and changes nothing", () => {

@@ -17,6 +17,7 @@ export interface SourceDocumentView {
   pageCount: number;
   importedAt: number;
   permission: "permitted" | "personal_use" | "unknown" | "restricted";
+  extractionStatus: "pending" | "running" | "completed" | "partial" | "failed";
   quality: Record<PageQuality, number>;
   mappedChapters: number;
 }

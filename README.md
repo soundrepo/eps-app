@@ -68,6 +68,8 @@ Both servers listen on `127.0.0.1` only. To test on a phone over trusted Wi-Fi, 
 | `npm run db:generate` | Create a migration after editing `src/server/db/schema.ts` |
 | `npm run db:migrate` | Apply migrations now (the app also does this automatically) |
 | `npm run backup:restore -- <file> [--yes]` | Check, then restore a JSON or full ZIP backup (stop the app first) |
+| `npm run import:pdf -- "<file.pdf>" [--title …] [--edition …] [--permission permitted]` | Import a textbook PDF from the terminal and extract its text (fastest for large files) |
+| `npm run test:book` | Opt-in check against your own textbook PDF: set `$env:BOOK_PDF` first; asserts page/quality/structure counts only |
 
 The first `npm run test:e2e` on a new machine may need the browser installed:
 
@@ -93,6 +95,27 @@ data/
 - Back up from **Settings → डाटा र ब्याकअप** (JSON, or a full ZIP with PDFs and audio). Restoring a
   JSON backup works in the app; full ZIP restores run from the terminal. See
   [`docs/BACKUP_RESTORE.md`](docs/BACKUP_RESTORE.md).
+
+## Importing a textbook PDF
+
+1. **In the app:** Content Studio → *PDF आयात गर्नुहोस्* → choose the file, fill in the title,
+   edition, permission and licence note → *आयात सुरु गर्नुहोस्*. The upload shows progress, then
+   text extraction runs in the background with a live page counter (about a minute for the
+   388-page textbook).
+2. **From the terminal** (faster for very large files; the app may be running or stopped):
+
+   ```powershell
+   npm run import:pdf -- "D:\path\book.pdf" --title "…" --edition "2024" --permission permitted
+   ```
+
+The original file is copied to `data/sources/<id>.pdf` (never served by path) and never changed.
+Importing the same file twice is detected by its SHA-256 hash. Every page gets a quality flag —
+`ok`, `low_text`, `blank`, `no_text` (image only, maybe scanned), `garbled` or `error` — and
+flagged pages are listed for review. Unreadable text is never guessed: a reviewer can mark a
+page *needs OCR*, *ignored*, or type the visible text by hand (stored separately and labelled as
+manual). The page viewer loads only the byte ranges a page needs. For the supplied textbook a
+book profile proposes 4 preliminary units + 30 chapters, page kinds and audio-track pages;
+applying it creates **draft** lessons that need Nepali titles and review before learners see them.
 
 ## Project layout
 

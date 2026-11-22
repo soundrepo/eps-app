@@ -1,4 +1,6 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { standardFixture } from "../tests/helpers/make-pdf";
 
 /**
  * Tests that change stored data. They run in the "data" project, after the read-only suites, one
@@ -161,6 +163,149 @@ test("mutating backup endpoints refuse cross-site requests", async ({ request })
       })
     ).status(),
   ).toBe(403);
+});
+
+/* ───────────── PDF source library (Phase 4). The fixture PDF holds original test text only. ───────────── */
+
+let sourceUrl = "";
+
+/** axe (serious/critical) + the disabled-control rule, for pages that only exist once data does. */
+async function auditPage(page: Page) {
+  await page.waitForLoadState("networkidle");
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  const serious = results.violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`);
+  expect(serious).toEqual([]);
+  const unexplained = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('button:disabled, [aria-disabled="true"], input:disabled')]
+      .filter((el) => el.checkVisibility())
+      .filter((el) => {
+        const ids = (el.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
+        return !ids.some((id) => {
+          const t = document.getElementById(id);
+          return t && t.checkVisibility() && (t.textContent ?? "").trim().length > 5;
+        });
+      })
+      .map((el) => el.outerHTML.slice(0, 80)),
+  );
+  expect(unexplained).toEqual([]);
+}
+
+test("PDF import: upload, background extraction, quality flags and search", async ({ page }) => {
+  await page.goto("/studio");
+  await page.getByRole("link", { name: "PDF आयात गर्नुहोस्" }).click();
+  await expect(page).toHaveURL(/\/studio\/sources\/new$/);
+  await page.waitForLoadState("networkidle");
+
+  await page.getByLabel("PDF फाइल").setInputFiles({ name: "parikshan.pdf", mimeType: "application/pdf", buffer: standardFixture() });
+  await expect(page.getByLabel("शीर्षक")).toHaveValue("parikshan");
+  await page.getByLabel("शीर्षक").fill("परीक्षण पुस्तक");
+  await page.getByLabel("संस्करण").fill("परीक्षण संस्करण");
+  await page.getByLabel("प्रयोग अनुमति").selectOption("permitted");
+  await page.getByRole("button", { name: "आयात सुरु गर्नुहोस्" }).click();
+
+  await expect(page).toHaveURL(/\/studio\/sources\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+  sourceUrl = new URL(page.url()).pathname;
+  await expect(page.getByTestId("extraction-progress")).toHaveAttribute("data-status", "completed", { timeout: 60_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("परीक्षण पुस्तक");
+
+  // Every failure mode is flagged with its reason; nothing is silently "ok".
+  const flagged = page.getByTestId("flagged-pages");
+  await expect(flagged.getByRole("link")).toHaveCount(5);
+  await expect(flagged).toContainText("चित्र मात्र — स्क्यान गरिएको हुन सक्छ");
+  await expect(flagged).toContainText("गलत एन्कोडिङ");
+  await expect(flagged).toContainText("MEMO वा खाली नोट पृष्ठ");
+
+  // Search inside the PDF (GET form, works before hydration).
+  await page.getByRole("searchbox", { name: "खोज्ने शब्द" }).fill("공장");
+  await page.getByRole("button", { name: "खोज्नुहोस्" }).click();
+  await expect(page).toHaveURL(/q=/);
+  await expect(page.getByTestId("search-results").getByRole("link")).toHaveText(["पृ. १"]);
+
+  await auditPage(page);
+
+  await page.goto("/studio");
+  await expect(page.getByRole("heading", { name: "परीक्षण पुस्तक" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "पृष्ठहरू हेर्नुहोस्" })).toHaveAttribute("href", sourceUrl);
+});
+
+test("PDF page viewer: renders the page by byte ranges with its exact extracted text", async ({ page }) => {
+  expect(sourceUrl).not.toBe("");
+  await page.goto(`${sourceUrl}/pages/1`);
+  await expect(page.getByTestId("pdf-viewer")).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
+  await expect(page.getByTestId("page-text")).toContainText("저는 학생입니다");
+  await expect(page.getByTestId("page-text")).toHaveAttribute("lang", "ko");
+  await expect(page.getByTestId("page-tracks")).toContainText("२८");
+  await expect(page.getByTestId("page-quality")).toHaveAttribute("data-quality", "low_text");
+
+  // Pager: next is a real link; page 1 has no "previous".
+  await expect(page.getByRole("link", { name: "अघिल्लो पृष्ठ" })).toHaveCount(0);
+  await page.getByRole("link", { name: "अर्को पृष्ठ" }).click();
+  await expect(page).toHaveURL(/\/pages\/2$/);
+  // Next keeps the page just left mounted but hidden, so look at visible elements only.
+  await expect(page.getByTestId("page-quality").filter({ visible: true })).toHaveAttribute("data-quality", "no_text");
+  await expect(page.getByTestId("page-text").filter({ visible: true })).toHaveCount(0);
+  await expect(page.getByText("यो पृष्ठमा पाठ भेटिएन।")).toBeVisible();
+
+  await auditPage(page);
+});
+
+test("PDF page review: needs-OCR and manual text are saved and kept apart from extracted text", async ({ page }) => {
+  await page.goto(`${sourceUrl}/pages/2`);
+  await page.waitForLoadState("networkidle");
+  const review = page.getByTestId("page-review");
+  await review.getByRole("button", { name: "OCR चाहिन्छ" }).click();
+  await expect(page.getByText("समीक्षा सुरक्षित भयो।")).toBeVisible();
+  await expect(page.getByTestId("page-review")).toHaveAttribute("data-status", "needs_ocr");
+
+  await page.getByTestId("page-review").getByRole("button", { name: "हातैले पाठ लेख्नुहोस्" }).click();
+  await page.getByRole("button", { name: "सुरक्षित गर्नुहोस्" }).click();
+  await expect(page.getByText("हातैले लेखिएको पाठ खाली हुन सक्दैन।")).toBeVisible();
+  await page.getByLabel("हातैले लेखिएको पाठ").fill("직접 입력한 시험 글");
+  await page.getByRole("button", { name: "सुरक्षित गर्नुहोस्" }).click();
+  await expect(page.getByTestId("page-review")).toHaveAttribute("data-status", "manual_text");
+  await expect(page.getByTestId("page-text")).toHaveText("직접 입력한 시험 글");
+
+  await page.reload();
+  await expect(page.getByTestId("page-review")).toHaveAttribute("data-status", "manual_text");
+  await page.goto(sourceUrl);
+  await expect(page.getByTestId("flagged-pages")).toContainText("हातैले लेखिएको पाठ");
+});
+
+test("PDF import: duplicates and non-PDF files are refused with clear messages", async ({ page }) => {
+  await page.goto("/studio/sources/new");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("PDF फाइल").setInputFiles({ name: "again.pdf", mimeType: "application/pdf", buffer: standardFixture() });
+  await page.getByRole("button", { name: "आयात सुरु गर्नुहोस्" }).click();
+  await expect(page.getByText("यो PDF पहिले नै आयात भइसकेको छ (उही फाइल)।")).toBeVisible();
+  await expect(page.getByRole("link", { name: "आयात भएको PDF खोल्नुहोस्" })).toHaveAttribute("href", sourceUrl);
+
+  await page.getByLabel("PDF फाइल").setInputFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("just some notes") });
+  await page.getByRole("button", { name: "आयात सुरु गर्नुहोस्" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "यो फाइल PDF होइन।" })).toBeVisible();
+});
+
+test("structure page explains when a PDF is not a known book", async ({ page }) => {
+  await page.goto(`${sourceUrl}/structure`);
+  await expect(page.getByText("यो PDF का लागि तयारी गरिएको ढाँचा छैन।", { exact: false })).toBeVisible();
+  await auditPage(page);
+});
+
+test("source endpoints refuse cross-site requests and serve files by id only", async ({ request }) => {
+  const evil = { origin: "https://evil.example", "sec-fetch-site": "cross-site" };
+  const upload = await request.put("/api/sources/upload", { headers: { ...evil, "content-type": "application/pdf" }, data: standardFixture() });
+  expect(upload.status()).toBe(403);
+  expect((await request.post("/api/sources", { headers: evil, data: { token: "x", metadata: {} } })).status()).toBe(403);
+  const id = sourceUrl.split("/").pop()!;
+  expect((await request.post(`/api/sources/${id}/extract`, { headers: evil })).status()).toBe(403);
+
+  const range = await request.get(`/api/sources/${id}/file`, { headers: { range: "bytes=0-4" } });
+  expect(range.status()).toBe(206);
+  expect((await range.body()).toString("latin1")).toBe("%PDF-");
+  expect((await request.get(`/api/sources/${id}/file`, { headers: { range: "bytes=999999999-" } })).status()).toBe(416);
+  expect((await request.get("/api/sources/..%2F..%2Fdb%2Fapp.sqlite/file")).status()).toBe(404);
+  expect((await request.get("/api/sources/missing/status")).status()).toBe(404);
 });
 
 test.afterAll(async ({ browser }) => {

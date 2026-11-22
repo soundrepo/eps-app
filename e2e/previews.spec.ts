@@ -51,7 +51,7 @@ test.describe("studio", () => {
     await page.goto("/studio");
     await expect(page.getByText(/३८८ पृष्ठ/)).toBeVisible();
     await expect(page.getByText("समीक्षा गर्नुपर्ने ड्राफ्ट छैनन्।")).toBeVisible();
-    await expect(page.getByRole("button", { name: "PDF आयात गर्नुहोस्" })).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByRole("link", { name: "PDF आयात गर्नुहोस्" })).toHaveAttribute("href", "/studio/sources/new");
   });
 
   test("demo preview filters the review queue by status", async ({ page }) => {

@@ -81,9 +81,9 @@ async function Lesson({ params }: { params: PageProps<"/study/lessons/[lessonId]
 
       {lesson.origin === "demo" ? <DemoBanner kind="content" /> : null}
 
-      <Card aria-labelledby="objectives-title">
+      <Card aria-labelledby={`objectives-title-${lesson.id}`}>
         <CardHeader>
-          <CardTitle id="objectives-title" className="flex items-center gap-2">
+          <CardTitle id={`objectives-title-${lesson.id}`} className="flex items-center gap-2">
             <Target aria-hidden="true" className="size-5 text-accent" />
             {ne.lesson.objectivesTitle}
           </CardTitle>

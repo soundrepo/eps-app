@@ -18,6 +18,7 @@ export function buildDemoStudio(now: number): StudioView {
         pageCount: 120,
         importedAt: now - 3 * DAY,
         permission: "permitted",
+        extractionStatus: "completed",
         quality: { ok: 112, blank: 4, low_text: 2, no_text: 1, garbled: 1, error: 0 },
         mappedChapters: 10,
       },

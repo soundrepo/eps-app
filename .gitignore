@@ -51,3 +51,6 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# PDF.js browser assets (copied from node_modules by scripts/copy-pdfjs-assets.mjs)
+/public/pdfjs/

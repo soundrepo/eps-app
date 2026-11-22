@@ -8,7 +8,7 @@ import { z } from "zod";
 import packageJson from "../../../package.json" with { type: "json" };
 import type { Clock } from "../clock";
 import type { DbHandle } from "../db/client";
-import { META, setMeta } from "../repositories/meta";
+import { META, getMeta, setMeta } from "../repositories/meta";
 import { resolveInside } from "../storage/paths";
 import { ensureBaseData } from "./seed";
 
@@ -168,6 +168,9 @@ export function restoreBackup(handle: DbHandle, doc: BackupDocument, options: { 
     if (!known.has(name)) throw new RestoreError("invalid", `unknown table ${name}`);
   }
 
+  // "Last backup" is device history, not content: a backup made here still exists after a restore.
+  const priorBackupAt = Number(getMeta(handle.db, META.lastBackupAt) ?? 0);
+
   const columns = new Map<string, Set<string>>();
   for (const table of BACKUP_TABLES) {
     const info = sqlite.prepare(`pragma table_info("${table}")`).all() as { name: string }[];
@@ -216,6 +219,9 @@ export function restoreBackup(handle: DbHandle, doc: BackupDocument, options: { 
 
   // Committed: make sure base rows exist (templates, links, profile) and note the restore.
   ensureBaseData(handle.db, options.clock);
+  if (priorBackupAt > Number(getMeta(handle.db, META.lastBackupAt) ?? 0)) {
+    setMeta(handle.db, META.lastBackupAt, String(priorBackupAt), options.clock.now());
+  }
   setMeta(handle.db, META.lastRestoreAt, String(options.clock.now()), options.clock.now());
   return summary;
 }
