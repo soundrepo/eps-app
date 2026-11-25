@@ -1,4 +1,5 @@
 import "server-only";
+import { bookmarkedIds } from "../services/collections";
 import { count, eq } from "drizzle-orm";
 import { buildDemoDashboard, buildDemoProgress } from "@/demo/learner";
 import { buildDemoStudio } from "@/demo/studio";
@@ -150,7 +151,8 @@ function toDialogueViews(db: DbHandle["db"], rows: readonly content.DialogueRow[
 
 export function getVocabulary(d?: Deps): Collection<VocabItemView> & { topics: readonly TopicView[] } {
   const { db } = deps(d);
-  const items = toVocabViews(db, content.listPublishedVocabulary(db));
+  const marks = bookmarkedIds(db, getOrCreateActiveProfile(db, deps(d).clock).id, "vocabulary");
+  const items = toVocabViews(db, content.listPublishedVocabulary(db)).map((v) => ({ ...v, bookmarked: marks.has(v.id) }));
   const used = new Set(items.map((i) => i.topicId));
   const topics = content
     .listTopics(db)
@@ -204,7 +206,8 @@ export function getLesson(lessonId: string, d?: Deps): LessonView | null {
   const { db, clock } = deps(d);
   const lesson = content.getPublishedLesson(db, lessonId);
   if (!lesson) return null;
-  const vocabulary = toVocabViews(db, content.listPublishedVocabulary(db, lessonId));
+  const lessonMarks = bookmarkedIds(db, getOrCreateActiveProfile(db, clock).id, "vocabulary");
+  const vocabulary = toVocabViews(db, content.listPublishedVocabulary(db, lessonId)).map((v) => ({ ...v, bookmarked: lessonMarks.has(v.id) }));
   const grammar = toGrammarViews(db, content.listPublishedGrammar(db, lessonId));
   const dialogues = toDialogueViews(db, content.listPublishedDialogues(db, lessonId));
   if (!vocabulary.length && !grammar.length && !dialogues.length) return null; // listed but not ready

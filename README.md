@@ -153,6 +153,15 @@ Until your own questions are written and published, a labelled **demo** bank of 
 questions keeps the exam usable. Its listening audio is a generated placeholder tone, **not speech**:
 import the HRDK MP3s and write listening questions for real practice. Scores are mock scores only.
 
+## Revision (spaced repetition)
+
+*दोहोर्‍याइ* schedules reviews with FSRS (`ts-fsrs`). Up to 10 new published words are introduced per
+Kathmandu day (Korean→Nepali first; the Nepali→Korean card joins once a word has graduated), and
+every question answered wrongly in an exam becomes a review card too. Rate each card Again / Hard /
+Good / Easy (keys 1–4); each button shows when the card will come back. Words and questions can be
+bookmarked, and personal word lists can be sent into review. The daily limit and session size are in
+`src/config/revision.ts`.
+
 ## Project layout
 
 ```

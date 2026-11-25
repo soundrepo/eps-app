@@ -8,6 +8,7 @@ export function RevisionNav() {
       items={[
         { href: "/revision", label: ne.revision.tabHub, exact: true },
         { href: "/revision/flashcards", label: ne.revision.tabFlashcards },
+        { href: "/revision/lists", label: ne.revision.tabLists },
       ]}
     />
   );

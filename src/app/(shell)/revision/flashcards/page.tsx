@@ -1,39 +1,27 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { FlashcardSession } from "@/components/revision/flashcard-session";
 import { RevisionNav } from "@/components/revision/revision-nav";
+import { ReviewSession } from "@/components/revision/review-session";
 import { PageHeader } from "@/components/shell/page-header";
-import { ContentEmpty } from "@/components/study/content-empty";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
-import { DemoBanner } from "@/components/ui/demo-banner";
-import { Notice } from "@/components/ui/notice";
 import { ne } from "@/i18n";
-import { getVocabulary } from "@/server/views";
+import { getReviewOverview } from "@/server/views/revision";
+import { rateReviewAction, startReviewAction } from "../actions";
 
-export const metadata: Metadata = { title: ne.flashcards.title };
+export const metadata: Metadata = { title: ne.review.title };
 
-/** Flashcard session over published vocabulary (first 8 words). Ratings aren't saved until Phase 8. */
+/** The spaced-repetition session. Cards are only created when the learner presses Start. */
 async function Session() {
   await connection();
-  const vocab = getVocabulary();
-  const cards = vocab.items.filter((v) => v.partOfSpeech !== "particle").slice(0, 8);
-  if (!cards.length) return <ContentEmpty title={ne.flashcards.emptyTitle} />;
-  return (
-    <>
-      <div className="flex flex-col gap-6">
-        {vocab.origin === "demo" ? <DemoBanner kind="content" /> : null}
-        <Notice tone="warning">{ne.flashcards.demoNote}</Notice>
-        <FlashcardSession cards={cards} />
-      </div>
-    </>
-  );
+  const o = getReviewOverview();
+  return <ReviewSession stats={{ due: o.stats.due, newRemaining: o.stats.remaining, waiting: o.stats.waiting }} actions={{ start: startReviewAction, rate: rateReviewAction }} />;
 }
 
 export default function FlashcardsPage() {
   return (
     <>
-      <PageHeader title={ne.flashcards.title} description={ne.flashcards.description} />
+      <PageHeader title={ne.review.title} description={ne.review.description} />
       <RevisionNav />
       <Suspense fallback={<PageSkeleton />}>
         <Session />

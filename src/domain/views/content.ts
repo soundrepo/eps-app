@@ -46,6 +46,8 @@ export interface VocabItemView {
   /** null when not linked to a textbook page (demo or original content). */
   source: SourceRefView | null;
   origin: ContentOrigin;
+  /** Bookmarked by the active learner. */
+  bookmarked?: boolean;
 }
 
 export interface KoNePair {

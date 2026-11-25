@@ -499,6 +499,60 @@ test("practice: immediate Nepali feedback after each answer, and the answer then
   await auditPage(page);
 });
 
+/* ───────────── Phase 8: spaced-repetition review, bookmarks, word lists (demo content). ───────────── */
+
+test("review: a real session reveals and rates by keyboard, saves every rating, and updates the hub", async ({ page }) => {
+  await page.goto("/revision/flashcards");
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("review-start").getByRole("button", { name: "दोहोर्‍याइ सुरु गर्नुहोस्" }).click();
+  const card = page.getByTestId("review-card");
+  await expect(card).toBeVisible();
+  await expect(page.getByRole("button", { name: "उत्तर हेर्नुहोस्" })).toBeFocused();
+  await auditPage(page);
+
+  await page.keyboard.press("Space");
+  await expect(page.getByTestId("review-answer")).toBeVisible();
+  // Every rating button says when the card will come back.
+  await expect(page.getByRole("button", { name: /फेरि/ }).first()).toContainText(/मिनेटपछि|घण्टापछि|दिनपछि/);
+  await page.keyboard.press("3");
+  await expect(page.getByText(/कार्ड २ \//)).toBeVisible();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("1"); // "again" → comes back later in this session
+
+  await page.goto("/revision");
+  const reviewedToday = page.getByTestId("srs-stats").locator("div").filter({ hasText: "आज दोहोर्‍याइएका" });
+  await expect(reviewedToday.locator("dd")).toHaveText("२");
+});
+
+test("bookmarks and word lists: bookmark a word, build a list by search, send it to review", async ({ page }) => {
+  await page.goto("/study/vocabulary");
+  await page.waitForLoadState("networkidle");
+  const toggle = page.getByTestId("bookmark-toggle").first();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+
+  await page.goto("/revision/lists");
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByTestId("bookmarked-words").getByRole("listitem")).toHaveCount(1);
+
+  await page.getByLabel("नयाँ सूचीको नाम").fill("कारखानाका शब्द");
+  await page.getByRole("button", { name: "सूची बनाउनुहोस्" }).click();
+  const list = page.getByTestId("word-lists").getByRole("listitem").filter({ hasText: "कारखानाका शब्द" });
+  await expect(list).toBeVisible();
+  await list.getByLabel("सूचीमा शब्द थप्न खोज्नुहोस्").fill("안전모");
+  await list.getByRole("button", { name: "खोज्नुहोस्" }).click();
+  await list.getByRole("button", { name: "안전모 यो सूचीमा थप्नुहोस्" }).click();
+  await expect(list).toContainText("१ शब्द");
+  await list.getByRole("button", { name: "सबै शब्द दोहोर्‍याइमा थप्नुहोस्" }).click();
+  await expect(list).toContainText("दोहोर्‍याइमा थपियो");
+  await auditPage(page);
+
+  // Unbookmarking from the list page removes it there too.
+  await page.getByTestId("bookmarked-words").getByTestId("bookmark-toggle").click();
+  await page.reload();
+  await expect(page.getByText("अहिलेसम्म कुनै शब्द बुकमार्क गरिएको छैन", { exact: false })).toBeVisible();
+});
+
 test.afterAll(async ({ browser }) => {
   // Leave a clean profile for anyone running the app against data-e2e afterwards.
   const page = await browser.newPage();

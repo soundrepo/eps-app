@@ -1,5 +1,6 @@
 import { romanize } from "es-hangul";
 import type { ReactNode } from "react";
+import { BookmarkButton } from "@/components/revision/bookmark-button";
 import { Badge } from "@/components/ui/badge";
 import { SourceBadge } from "@/components/ui/source-badge";
 import type { VocabItemView } from "@/domain/views/content";
@@ -13,10 +14,12 @@ export interface VocabCardProps {
   meaningSlot?: ReactNode;
   topicLabel?: string;
   className?: string;
+  /** Hide the bookmark toggle (e.g. in previews). */
+  noBookmark?: boolean;
 }
 
 /** One vocabulary entry: Hangul headword, optional romanization, Nepali meaning, example, source. */
-export function VocabCard({ item, showRomanization = false, meaningSlot, topicLabel, className }: VocabCardProps) {
+export function VocabCard({ item, showRomanization = false, meaningSlot, topicLabel, className, noBookmark }: VocabCardProps) {
   return (
     <article
       className={cn(
@@ -35,9 +38,12 @@ export function VocabCard({ item, showRomanization = false, meaningSlot, topicLa
             </p>
           ) : null}
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          <Badge tone="accent">{ne.vocab.pos[item.partOfSpeech]}</Badge>
-          {topicLabel ? <span className="text-xs text-ink-muted">{topicLabel}</span> : null}
+        <div className="flex shrink-0 items-start gap-1">
+          <div className="flex flex-col items-end gap-1">
+            <Badge tone="accent">{ne.vocab.pos[item.partOfSpeech]}</Badge>
+            {topicLabel ? <span className="text-xs text-ink-muted">{topicLabel}</span> : null}
+          </div>
+          {noBookmark ? null : <BookmarkButton type="vocabulary" id={item.id} initial={!!item.bookmarked} label={item.hangul} />}
         </div>
       </header>
       <div className="min-h-7 text-lg font-medium">{meaningSlot ?? item.meaningNe}</div>

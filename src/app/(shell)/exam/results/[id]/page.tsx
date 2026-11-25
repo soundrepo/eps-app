@@ -17,6 +17,8 @@ import { formatDualDateNe } from "@/lib/dates";
 import { formatHundredthsNe, toDevanagariDigits } from "@/lib/numbers";
 import type { AttemptResult } from "@/server/services/exam-engine";
 import { getResultScreen } from "@/server/views/exam";
+import { getBookmarkedIds } from "@/server/views/revision";
+import { BookmarkButton } from "@/components/revision/bookmark-button";
 
 export const metadata: Metadata = { title: ne.results.title };
 type Props = PageProps<"/exam/results/[id]">;
@@ -44,7 +46,7 @@ async function Results({ params, searchParams }: Pick<Props, "params" | "searchP
   await connection();
   const result = getResultScreen(id);
   if (!result) notFound();
-  return <ResultBody result={result} onlyWrong={sp.filter === "wrong"} />;
+  return <ResultBody result={result} onlyWrong={sp.filter === "wrong"} marks={getBookmarkedIds("question")} />;
 }
 
 const minutes = (ms: number) => {
@@ -52,7 +54,7 @@ const minutes = (ms: number) => {
   return toDevanagariDigits(`${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`);
 };
 
-function ResultBody({ result: r, onlyWrong }: { result: AttemptResult; onlyWrong: boolean }) {
+function ResultBody({ result: r, onlyWrong, marks }: { result: AttemptResult; onlyWrong: boolean; marks: Set<string> }) {
   const percent = r.maxPoints ? Math.round((r.scorePoints / r.maxPoints) * 100) : 0;
   const items = onlyWrong ? r.items.filter((i) => !i.isCorrect) : r.items;
   const base = `/exam/results/${r.id}`;
@@ -151,6 +153,11 @@ function ResultBody({ result: r, onlyWrong }: { result: AttemptResult; onlyWrong
                   {fill(ne.runner.questionNumber, { n: it.position })}
                   <Badge tone="neutral">{sectionName[it.section]}</Badge>
                   <Badge tone="neutral">{ne.results.families[it.family]}</Badge>
+                  {it.questionId ? (
+                    <span className="ml-auto">
+                      <BookmarkButton type="question" id={it.questionId} initial={marks.has(it.questionId)} label={fill(ne.runner.questionNumber, { n: it.position })} />
+                    </span>
+                  ) : null}
                 </p>
                 <p lang="ko" className="font-medium">{q.stemKo}</p>
                 {q.passageKo ? <p lang="ko" className="whitespace-pre-line rounded-lg bg-surface-sunken p-3">{q.passageKo}</p> : null}

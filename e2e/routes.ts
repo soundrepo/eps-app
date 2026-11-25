@@ -9,6 +9,7 @@ export const APP_ROUTES = [
   "/study/lessons/demo-first-day",
   "/revision",
   "/revision/flashcards",
+  "/revision/lists",
   "/exam",
   "/progress",
   "/progress?preview=demo",

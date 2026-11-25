@@ -12,6 +12,7 @@ import type { Clock } from "../clock";
 import type { AppDatabase, DbHandle } from "../db/client";
 import { attemptItems, attemptSections, contentSourceRefs, mistakes, questionOptions, questions, sourceDocuments, testAttempts } from "../db/schema";
 import { uuidv7 } from "../ids";
+import { ensureMistakeCard } from "./review";
 
 /**
  * The exam engine. The server owns the clock: section deadlines are stored, answers are accepted
@@ -502,6 +503,8 @@ export function submitAttempt(handle: DbHandle, attemptId: string, profileId: st
         } else {
           t.insert(mistakes).values({ id: uuidv7(now), profileId, questionId: qid, lastAttemptItemId: s.item.id, firstWrongAt: now, lastWrongAt: now }).run();
         }
+        // Wrong answers also enter spaced-repetition review.
+        ensureMistakeCard(t, profileId, qid, now);
       } else if (existing && existing.resolvedAt === null) {
         const streak = existing.consecutiveCorrect + 1;
         t.update(mistakes)
