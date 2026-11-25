@@ -6,6 +6,7 @@ import type { ProposedUnit } from "@/domain/structure/propose";
 import { getDb, type DbHandle } from "../db/client";
 import { kickExtractionRunner } from "../jobs/runner";
 import * as sources from "../repositories/sources";
+import { countIndexedVocabulary, vocabularyIndexPages } from "../services/drafts";
 import { buildProposal, findProfileFor } from "../services/structure";
 
 /** View models for the Content Studio source screens (document, page, structure). */
@@ -28,6 +29,10 @@ export interface SourceDocumentDetail {
   profile: { key: string; labelNe: string } | null;
   structureApplied: boolean;
   search: { query: string; pages: number[] } | null;
+  /** Vocabulary-index pages known (confirmed page kinds or the matched profile). */
+  vocabIndexPages: number;
+  /** Vocabulary items drafted from this document's index so far. */
+  vocabularyDrafts: number;
 }
 
 const FLAGGED: readonly PageQuality[] = ["no_text", "garbled", "error", "low_text", "blank"];
@@ -64,6 +69,8 @@ export function getSourceDocument(id: string, query?: string, handle: DbHandle =
     profile: profile ? { key: profile.key, labelNe: profile.labelNe } : null,
     structureApplied: !!doc.bookProfileKey,
     search: q ? { query: q, pages: sources.searchPages(db, id, q).map((r) => r.pageNumber) } : null,
+    vocabIndexPages: extracted ? vocabularyIndexPages(handle, id, profile?.key ?? doc.bookProfileKey).length : 0,
+    vocabularyDrafts: countIndexedVocabulary(handle, id),
   };
 }
 

@@ -4,7 +4,8 @@ import { fixedClock } from "@/server/clock";
 import { runExtractionJob } from "@/server/jobs/runner";
 import * as sources from "@/server/repositories/sources";
 import { registerStagedPdf, stagePdfFromPath } from "@/server/services/source-import";
-import { buildProposal, findProfileFor } from "@/server/services/structure";
+import { generateSectionDrafts, generateVocabularyDrafts } from "@/server/services/drafts";
+import { applyStructure, buildProposal, findProfileFor } from "@/server/services/structure";
 import { makeTestDb } from "../helpers/test-db";
 
 /**
@@ -62,5 +63,21 @@ describe.skipIf(!BOOK || !fs.existsSync(BOOK))("supplied textbook (BOOK_PDF)", (
       expect(trackPages.length, `chapter ${u.number} track pages`).toBe(3);
     }
     expect(proposal.headingMismatches).toEqual([]);
+  });
+
+  it("drafts the vocabulary index and the grammar/dialogue/culture sections after applying the structure", () => {
+    const profile = findProfileFor(t, documentId)!;
+    applyStructure(t, documentId, buildProposal(t, documentId, profile), clock);
+    const vocab = generateVocabularyDrafts(t, documentId, clock);
+    expect(vocab.indexPages).toHaveLength(14);
+    expect(vocab.entries).toBeGreaterThan(1100);
+    expect(vocab.unparsedRows).toBeLessThanOrEqual(5);
+    expect(vocab.invalidPages).toBe(0);
+    expect(vocab.withoutLesson).toBe(0);
+    const sections = generateSectionDrafts(t, documentId, clock);
+    expect(sections.grammar.created).toBeGreaterThanOrEqual(60);
+    expect(sections.dialogues.created).toBe(60);
+    expect(sections.culture.created).toBe(30);
+    expect(sections.pagesWithoutHeading).toEqual([]);
   });
 });

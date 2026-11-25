@@ -69,6 +69,7 @@ Both servers listen on `127.0.0.1` only. To test on a phone over trusted Wi-Fi, 
 | `npm run db:migrate` | Apply migrations now (the app also does this automatically) |
 | `npm run backup:restore -- <file> [--yes]` | Check, then restore a JSON or full ZIP backup (stop the app first) |
 | `npm run import:pdf -- "<file.pdf>" [--title …] [--edition …] [--permission permitted]` | Import a textbook PDF from the terminal and extract its text (fastest for large files) |
+| `npm run import:audio -- "<folder>" --document <id> [--permission permitted] [--track-pattern REGEX]` | Import a folder of audio files (e.g. the HRDK textbook MP3s) and propose which page each track belongs to |
 | `npm run test:book` | Opt-in check against your own textbook PDF: set `$env:BOOK_PDF` first; asserts page/quality/structure counts only |
 
 The first `npm run test:e2e` on a new machine may need the browser installed:
@@ -116,6 +117,25 @@ page *needs OCR*, *ignored*, or type the visible text by hand (stored separately
 manual). The page viewer loads only the byte ranges a page needs. For the supplied textbook a
 book profile proposes 4 preliminary units + 30 chapters, page kinds and audio-track pages;
 applying it creates **draft** lessons that need Nepali titles and review before learners see them.
+
+## From textbook to published content
+
+1. **Structure:** on the document page open *अध्याय र पाठ संरचना* and apply it. This creates draft
+   chapters and lessons and sets every page's kind.
+2. **Drafts:** on the document page, *शब्दसूचीबाट शब्द ड्राफ्ट बनाउनुहोस्* turns the vocabulary
+   index into word drafts (Korean, English gloss, page and lesson; Nepali empty), and *व्याकरण,
+   संवाद र संस्कृति ड्राफ्ट बनाउनुहोस्* makes grammar/dialogue/culture drafts from the section pages.
+   Re-running never touches items that are already in review or published.
+3. **Write the Nepali:** edit drafts in Studio → *सामग्री*, or download a lesson's **authoring
+   package** from the structure page (its pages, drafts and the authoring rules), fill it offline
+   (for example with Claude Code) and import it back in Studio → *सामग्री*. Every import is checked
+   first (dry run) and always lands as drafts.
+4. **Review:** each editor shows validation in Nepali (missing Nepali, no page reference, copied
+   source text…). Items go draft → review → published; publishing needs the reviewer checklist.
+   Published items are changed through a revision that replaces them only when approved.
+5. **Audio:** import the HRDK MP3 folder (`npm run import:audio`, or Studio → *अडियो*). Track numbers
+   come from file names and are matched to the pages that print them; confirm the proposal and the
+   audio is attached to the dialogue drafts on those pages. Audio never plays automatically.
 
 ## Project layout
 

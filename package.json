@@ -24,7 +24,8 @@
     "backup:restore": "tsx --conditions=react-server scripts/backup-restore.ts",
     "postinstall": "node scripts/copy-pdfjs-assets.mjs",
     "import:pdf": "tsx --conditions=react-server scripts/import-pdf.ts",
-    "test:book": "vitest run tests/book"
+    "test:book": "vitest run tests/book",
+    "import:audio": "tsx --conditions=react-server scripts/import-audio.ts"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-devanagari": "5.3.0",

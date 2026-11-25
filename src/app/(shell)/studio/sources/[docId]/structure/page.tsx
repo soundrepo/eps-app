@@ -140,7 +140,8 @@ function UnitTable({ id, title, units, view }: { id: string; title: string; unit
               <th scope="col" className="py-2 pr-3 font-medium">{ne.sources.colNumber}</th>
               <th scope="col" className="py-2 pr-3 font-medium">{ne.sources.colTitle}</th>
               <th scope="col" className="py-2 pr-3 font-medium">{ne.sources.colPages}</th>
-              <th scope="col" className="py-2 font-medium">{ne.sources.colTracks}</th>
+              <th scope="col" className="py-2 pr-3 font-medium">{ne.sources.colTracks}</th>
+              {view.applied ? <th scope="col" className="py-2 font-medium">{ne.packages.exportTitle}</th> : null}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -166,7 +167,20 @@ function UnitTable({ id, title, units, view }: { id: string; title: string; unit
                     {formatNumberNe(u.pageFrom)}–{formatNumberNe(u.pageTo)}
                   </Link>
                 </td>
-                <td className="py-2.5 tabular-nums">{formatNumberNe(view.trackPagesByUnit[`${u.kind}-${u.number}`] ?? 0)}</td>
+                <td className="py-2.5 pr-3 tabular-nums">{formatNumberNe(view.trackPagesByUnit[`${u.kind}-${u.number}`] ?? 0)}</td>
+                {view.applied ? (
+                  <td className="py-2.5">
+                    {/* A plain download link to the route handler (not client navigation). */}
+                    <a
+                      href={`/api/authoring/lessons/src-${view.documentId}-${u.kind === "preliminary" ? "u" : "c"}${u.number}`}
+                      download
+                      aria-label={fill(ne.packages.exportLabel, { n: u.number })}
+                      className="font-medium text-accent underline underline-offset-4"
+                    >
+                      {ne.packages.exportAction}
+                    </a>
+                  </td>
+                ) : null}
               </tr>
             ))}
           </tbody>

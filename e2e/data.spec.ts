@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { makeMp3 } from "../tests/helpers/make-audio";
 import { standardFixture } from "../tests/helpers/make-pdf";
 
 /**
@@ -306,6 +307,104 @@ test("source endpoints refuse cross-site requests and serve files by id only", a
   expect((await request.get(`/api/sources/${id}/file`, { headers: { range: "bytes=999999999-" } })).status()).toBe(416);
   expect((await request.get("/api/sources/..%2F..%2Fdb%2Fapp.sqlite/file")).status()).toBe(404);
   expect((await request.get("/api/sources/missing/status")).status()).toBe(404);
+});
+
+/* ───────────── Phase 5: content packages, editor workflow, audio. Synthetic data only. ───────────── */
+
+const contentPackage = JSON.stringify({
+  format: "eps-content-package",
+  schemaVersion: 1,
+  generator: "e2e",
+  items: [
+    { type: "vocabulary", externalKey: "e2e-v-train", hangul: "기차", meaningNe: "", partOfSpeech: "noun", status: "published" },
+    { type: "vocabulary", externalKey: "e2e-v-bad", meaningNe: "x" },
+  ],
+});
+
+test("content package: dry-run report, then import as drafts", async ({ page }) => {
+  await page.goto("/studio/content");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("सामग्री प्याकेज (.json)").setInputFiles({ name: "package.json", mimeType: "application/json", buffer: Buffer.from(contentPackage) });
+  await page.getByRole("button", { name: "फाइल जाँच गर्नुहोस्" }).click();
+  await expect(page.getByTestId("package-report")).toContainText("नयाँ १");
+  await expect(page.getByTestId("package-report")).toContainText("अमान्य १");
+  await page.getByRole("button", { name: "१ वस्तु ड्राफ्टका रूपमा आयात गर्नुहोस्" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "आयात गर्नुहोस्" }).click();
+  await expect(page.getByText("आयात भयो: नयाँ १, अद्यावधिक ० — सबै ड्राफ्टमा।")).toBeVisible();
+
+  await page.goto("/studio/content?type=vocabulary&status=draft");
+  const row = page.getByTestId("content-rows").getByRole("link").filter({ hasText: "기차" });
+  await expect(row).toContainText("नेपाली बाँकी");
+  await expect(row).toContainText("ड्राफ्ट"); // the file said "published": ignored
+  await auditPage(page);
+});
+
+test("content editor: validation blocks review until Nepali is written, then draft → review → published", async ({ page }) => {
+  await page.goto("/studio/content?type=vocabulary&q=기차");
+  await page.getByTestId("content-rows").getByRole("link").first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("기차");
+  await page.waitForLoadState("networkidle");
+
+  await expect(page.getByTestId("validation-issues")).toContainText("नेपाली पाठ खाली छ।");
+  const submit = page.getByRole("button", { name: "समीक्षामा पठाउनुहोस्" });
+  await expect(submit).toBeDisabled();
+  await auditPage(page);
+
+  await page.getByLabel("नेपाली अर्थ", { exact: true }).fill("रेल");
+  await page.getByRole("button", { name: "सुरक्षित गर्नुहोस्" }).click();
+  await expect(page.getByTestId("validation-ok")).toBeVisible();
+  await expect(page.getByTestId("history")).toContainText("सम्पादन");
+
+  await page.getByRole("button", { name: "समीक्षामा पठाउनुहोस्" }).click();
+  await expect(page.getByTestId("content-status")).toHaveAttribute("data-status", "in_review");
+
+  // Approving needs the human checklist.
+  await page.getByRole("button", { name: "स्वीकृत गरी प्रकाशित गर्नुहोस्" }).click();
+  await expect(page.getByTestId("workflow-message")).toHaveText("प्रकाशन अघि सबै बुँदा पुष्टि गर्नुहोस्।");
+  await page.getByLabel("नेपाली स्वाभाविक र शुद्ध छ").check();
+  await page.getByLabel("पाठ्यपुस्तक वा भरपर्दो स्रोतमा नभएको कुरा थपिएको छैन").check();
+  await page.getByRole("button", { name: "स्वीकृत गरी प्रकाशित गर्नुहोस्" }).click();
+  await expect(page.getByTestId("content-status")).toHaveAttribute("data-status", "published");
+  await expect(page.getByRole("button", { name: "संशोधन सुरु गर्नुहोस्" })).toBeVisible();
+  await expect(page.getByLabel("नेपाली अर्थ", { exact: true })).toHaveAttribute("readonly", "");
+});
+
+test("audio: upload, duration, propose and confirm the track mapping, explicit player", async ({ page }) => {
+  await page.goto("/studio/media");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("आयात गर्ने अडियो फाइल").setInputFiles([
+    { name: "Track 28.mp3", mimeType: "audio/mpeg", buffer: makeMp3(40, { seed: 1 }) },
+    { name: "notes.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("not audio") },
+  ]);
+  await page.getByRole("button", { name: "२ फाइल आयात गर्नुहोस्" }).click();
+  await expect(page.getByTestId("audio-upload-summary")).toHaveText("नयाँ १, पहिल्यै भएका ०, अस्वीकृत १।");
+  await expect(page.getByText("अडियो नभएका वा पढ्न नसकिएका फाइल: notes.mp3")).toBeVisible();
+
+  const table = page.getByTestId("media-table");
+  await expect(table).toContainText("Track 28.mp3");
+  await expect(table).toContainText("०:०१");
+  const player = table.locator("audio");
+  await expect(player).toHaveAttribute("controls", "");
+  await expect(player).toHaveAttribute("preload", "none");
+  expect(await player.evaluate((a: HTMLAudioElement) => a.paused && !a.autoplay)).toBe(true);
+
+  await page.getByRole("button", { name: "पृष्ठसँग मिलाउने प्रस्ताव बनाउनुहोस्" }).click();
+  await expect(page.getByTestId("audio-mapping-message")).toHaveText("१ फाइल पृष्ठसँग मिल्यो (प्रस्तावित)।");
+  await page.getByRole("button", { name: "१ प्रस्ताव पुष्टि गर्नुहोस्" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "पुष्टि गर्नुहोस्" }).click();
+  await expect(page.getByTestId("media-summary")).toHaveText("पुष्टि १ · प्रस्तावित ० · नमिलेका ०");
+  await auditPage(page);
+});
+
+test("phase 5 endpoints refuse cross-site requests and serve media by id only", async ({ request }) => {
+  const evil = { origin: "https://evil.example", "sec-fetch-site": "cross-site" };
+  expect((await request.put("/api/media/upload?name=a.mp3", { headers: { ...evil, "content-type": "audio/mpeg" }, data: makeMp3(5) })).status()).toBe(403);
+  expect((await request.post("/api/content/import/apply", { headers: evil, data: { token: "x" } })).status()).toBe(403);
+  expect(
+    (await request.post("/api/content/import/check", { headers: evil, multipart: { file: { name: "p.json", mimeType: "application/json", buffer: Buffer.from(contentPackage) } } })).status(),
+  ).toBe(403);
+  expect((await request.get("/api/media/..%2F..%2Fdb%2Fapp.sqlite")).status()).toBe(404);
+  expect((await request.get("/api/authoring/lessons/missing")).status()).toBe(404);
 });
 
 test.afterAll(async ({ browser }) => {

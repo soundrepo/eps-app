@@ -15,6 +15,8 @@ export const APP_ROUTES = [
   "/studio",
   "/studio?preview=demo",
   "/studio/sources/new",
+  "/studio/content",
+  "/studio/media",
   "/settings",
   "/about",
 ] as const;

@@ -27,7 +27,7 @@ Build a polished, Nepali-first EPS-TOPIK study and mock-exam web app for learner
 - `npm run check` = lint + typecheck + test + build
 - `npm run db:generate` after editing `src/server/db/schema.ts`; `npm run db:migrate` to apply (the app also migrates on first DB access and then runs `ensureBaseData`: exam templates, links, profile, demo seed)
 - `npm run backup:restore -- <file.json|file.zip> [--yes]` (app stopped; without --yes it only checks)
-- `npm run import:pdf -- "<file.pdf>" [--title …] [--permission …]` · `npm run test:book` (opt-in, needs `BOOK_PDF`; asserts counts only — never commit or print book text)
+- `npm run import:audio -- "<folder>" --document <id> [--track-pattern REGEX]` · `npm run import:pdf -- "<file.pdf>" [--title …] [--permission …]` · `npm run test:book` (opt-in, needs `BOOK_PDF`; asserts counts only — never commit or print book text)
 
 ## Code map and gotchas
 - `src/app` UI/routes · `src/components/ui` reusable components · `src/components/shell` navigation shell · `src/config` validated config (exam presets, links) · `src/domain` pure logic · `src/i18n` Nepali strings · `src/lib` client-safe helpers · `src/server` server-only (env, logger, db, services) · `drizzle/` migrations · `tests/unit` + `tests/integration` Vitest · `e2e` Playwright (add new pages to `e2e/routes.ts` so the control and axe audits cover them) · `docs/DEVELOPMENT_PLAN.md` the approved phased plan.
@@ -48,6 +48,9 @@ Build a polished, Nepali-first EPS-TOPIK study and mock-exam web app for learner
 - Read version-matched Next docs in `node_modules/next/dist/docs/` before using unfamiliar Next APIs (see `AGENTS.md`).
 - PDF.js extraction needs the bundled CMaps (`pdfjs-dist/cmaps/`) for Korean text. The supplied textbook has 388 pages and a clean text layer, and a full extraction pass takes about a minute: run it as a background job with progress.
 - Extraction runs in `src/server/jobs/pdf-extract-worker.mjs` (plain JS worker thread, legacy PDF.js build; PDF.js 6 cleans up with `loadingTask.destroy()`). Each page is saved with the job's `lastPage` in one transaction, so jobs resume; re-extraction never touches review fields. Browser PDF.js assets are copied to `public/pdfjs/` by `scripts/copy-pdfjs-assets.mjs` (git-ignored).
+- Content workflow lives in `src/server/services/content-editor.ts` (save → version + revision; every transition re-validates with `src/domain/content/validation.ts`; published items change only via `reviseItem`). Draft generation (`services/drafts.ts`), package import (`services/content-package.ts`, dry run = same code path rolled back) and audio import (`services/audio-import.ts`) never overwrite items past `draft` and always create drafts. Layout parsers (`domain/content/vocab-index.ts`, `headings.ts`) hold no book data; check them on the real book with counts only.
+- Next keeps the previously visited page mounted but hidden (Cache Components): ids on dynamic pages must be unique per item (suffix the id), and e2e lookups after client navigation use `.filter({ visible: true })`. Labels must not repeat a nearby heading's exact text (Playwright strict mode).
+- Turbopack rewrites `new Worker(...)` in server bundles: load `node:worker_threads` with `await import(/* turbopackIgnore: true */ …)` (see `jobs/runner.ts`).
 - Streamed Route Handler responses lose `Content-Length` (sent chunked), so PDF.js `url` loading can't do range requests; the viewer uses `PDFDataRangeTransport` with the size from the view model. Test PDFs come from `tests/helpers/make-pdf.ts` (original text only).
 
 ## Local-first constraints

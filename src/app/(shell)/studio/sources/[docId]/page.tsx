@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, ArrowRight, FileText, Network, Search } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, AudioLines, FileText, Network, Search } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,6 +7,8 @@ import { Suspense } from "react";
 import { SegmentedBar } from "@/components/charts/segmented-bar";
 import { PageHeader } from "@/components/shell/page-header";
 import { ExtractionProgress } from "@/components/studio/extraction-progress";
+import { GenerateDraftsButton } from "@/components/studio/generate-drafts-button";
+import { GenerateSectionDraftsButton } from "@/components/studio/generate-section-drafts-button";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +20,7 @@ import { formatDualDateNe } from "@/lib/dates";
 import { langOf } from "@/lib/lang";
 import { formatNumberNe } from "@/lib/numbers";
 import { getSourceDocument, type SourceDocumentDetail } from "@/server/views/sources";
+import { generateSectionDraftsAction, generateVocabularyDraftsAction } from "../../actions";
 
 type Props = PageProps<"/studio/sources/[docId]">;
 
@@ -73,10 +76,16 @@ async function SourceDocument({ params, searchParams }: Pick<Props, "params" | "
         className="mb-0"
         actions={
           extracted && doc.pageCount ? (
-            <Link href={pageHref(1)} className={buttonVariants({ variant: "outline" })}>
-              <FileText aria-hidden="true" />
-              {ne.sources.browsePages}
-            </Link>
+            <>
+              <Link href={pageHref(1)} className={buttonVariants({ variant: "outline" })}>
+                <FileText aria-hidden="true" />
+                {ne.sources.browsePages}
+              </Link>
+              <Link href={`/studio/media?document=${doc.id}` as Route} className={buttonVariants({ variant: "outline" })}>
+                <AudioLines aria-hidden="true" />
+                {ne.media.openMedia}
+              </Link>
+            </>
           ) : null
         }
       />
@@ -203,6 +212,13 @@ function StructureCard({ doc }: { doc: SourceDocumentDetail }) {
       </CardHeader>
       <div className="flex flex-col items-start gap-3">
         {doc.structureApplied ? <Badge tone="success">{ne.sources.structureApplied}</Badge> : null}
+        {doc.vocabularyDrafts ? <p className="text-sm text-ink-muted">{fill(ne.drafts.existing, { n: doc.vocabularyDrafts })}</p> : null}
+        {doc.vocabIndexPages ? (
+          <GenerateDraftsButton documentId={doc.id} indexPages={doc.vocabIndexPages} onGenerate={generateVocabularyDraftsAction} />
+        ) : doc.profile ? (
+          <p className="text-sm text-ink-muted">{ne.drafts.noIndexNote}</p>
+        ) : null}
+        {doc.structureApplied ? <GenerateSectionDraftsButton documentId={doc.id} onGenerate={generateSectionDraftsAction} /> : null}
         {doc.profile ? (
           <Link href={`/studio/sources/${doc.id}/structure` as Route} className={buttonVariants({ variant: "outline", size: "sm" })}>
             {ne.sources.structureOpen}

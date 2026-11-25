@@ -11,7 +11,9 @@ export type FixturePage =
   | { kind: "mojibake"; repeat: number }
   | { kind: "image_only" }
   | { kind: "blank" }
-  | { kind: "memo" };
+  | { kind: "memo" }
+  /** A two-column vocabulary index: Korean headword (10pt), English gloss (8pt), page (8pt). */
+  | { kind: "index"; entries: { ko: string; en: string; page: number }[] };
 
 const W = 595;
 const H = 842;
@@ -41,6 +43,21 @@ function contentStream(page: FixturePage): string {
       return "";
     case "memo":
       return `BT /F1 24 Tf 72 ${H - 100} Td (MEMO) Tj ET`;
+    case "index": {
+      const perColumn = Math.ceil(page.entries.length / 2);
+      return page.entries
+        .map((e, i) => {
+          const col = i < perColumn ? 0 : 1;
+          const y = H - 100 - (i % perColumn) * 16;
+          const [kx, ex, px] = col === 0 ? [60, 120, 260] : [310, 370, 510];
+          return [
+            `BT /F2 10 Tf ${kx} ${y} Td <${ucs2Hex(e.ko)}> Tj ET`,
+            `BT /F1 8 Tf ${ex} ${y} Td (${escapeLiteral(e.en)}) Tj ET`,
+            `BT /F1 8 Tf ${px} ${y} Td (${e.page}) Tj ET`,
+          ].join("\n");
+        })
+        .join("\n");
+    }
   }
 }
 

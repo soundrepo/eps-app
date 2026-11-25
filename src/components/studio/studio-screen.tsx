@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  AudioLines,
   BookCheck,
   FileSearch,
   FileText,
@@ -163,7 +164,19 @@ export function StudioScreen({ view }: { view: StudioView }) {
               {view.documents.map((doc) => (
                 <DocumentCard key={doc.id} doc={doc} demo={demo} />
               ))}
-              {demo ? null : <ImportLink variant="outline" />}
+              {demo ? null : (
+                <div className="flex flex-wrap gap-2">
+                  <ImportLink variant="outline" />
+                  <Link href="/studio/content" className={buttonVariants({ variant: "outline" })}>
+                    <ListChecks aria-hidden="true" />
+                    {ne.editor.listTitle}
+                  </Link>
+                  <Link href="/studio/media" className={buttonVariants({ variant: "outline" })}>
+                    <AudioLines aria-hidden="true" />
+                    {ne.media.openMedia}
+                  </Link>
+                </div>
+              )}
             </div>
           ) : (
             <div className="flex flex-col gap-4">
@@ -193,14 +206,29 @@ export function StudioScreen({ view }: { view: StudioView }) {
           {view.reviewQueue.length ? (
             <div className="flex flex-col gap-4">
               <ReviewQueue items={view.reviewQueue} />
-              <DisabledAction variant="outline" size="sm" reason={ne.studio.editReason}>
-                {ne.studio.editAction}
-              </DisabledAction>
+              {demo ? (
+                <DisabledAction variant="outline" size="sm" reason={ne.studio.editReason}>
+                  {ne.studio.editAction}
+                </DisabledAction>
+              ) : (
+                <Link href="/studio/content" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "self-start")}>
+                  {ne.studio.editAction}
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              )}
             </div>
           ) : (
-            <EmptyState icon={<ListChecks />} title={ne.studio.queueEmpty}>
-              {ne.studio.queueEmptyBody}
-            </EmptyState>
+            <div className="flex flex-col gap-4">
+              <EmptyState icon={<ListChecks />} title={ne.studio.queueEmpty}>
+                {ne.studio.queueEmptyBody}
+              </EmptyState>
+              {demo ? null : (
+                <Link href="/studio/content" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "self-start")}>
+                  {ne.editor.listTitle}
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              )}
+            </div>
           )}
         </Card>
       </div>

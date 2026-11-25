@@ -251,4 +251,24 @@ export function validateDialogue(d: DialogueInput, ctx: ValidationContext = {}):
   return out;
 }
 
+/* ──────────────────────── culture / information topics ──────────────────────── */
+
+export interface InfoInput {
+  titleKo?: string | null;
+  titleNe: string;
+  bodyNe: string;
+  origin: ContentOrigin;
+  sourceRefs: readonly SourceRefInput[];
+}
+
+export function validateInfo(t: InfoInput, ctx: ValidationContext = {}): ValidationIssue[] {
+  const out: ValidationIssue[] = [];
+  if (t.titleKo) checkKorean(t.titleKo, "titleKo", false, out);
+  checkNepali(t.titleNe, "titleNe", true, out);
+  checkNepali(t.bodyNe, "bodyNe", true, out);
+  checkSources(t.origin, t.sourceRefs, ctx, out);
+  checkVerbatim([t.bodyNe], ctx, "bodyNe", out);
+  return out;
+}
+
 export const hasErrors = (issues: readonly ValidationIssue[]): boolean => issues.some((i) => i.severity === "error");
