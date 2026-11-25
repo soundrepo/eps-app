@@ -9,6 +9,7 @@ import { StudyNav } from "@/components/study/study-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DemoBanner } from "@/components/ui/demo-banner";
+import { buttonVariants } from "@/components/ui/button";
 import { DisabledAction } from "@/components/ui/disabled-action";
 import { ProgressBar } from "@/components/ui/progress";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
@@ -146,9 +147,9 @@ export default function StudyPage() {
               {ne.study.hangulTitle}
             </h2>
             <p className="text-ink-muted">{ne.study.hangulBody}</p>
-            <DisabledAction variant="secondary" badge={fill(ne.common.comingInPhase, { n: 9 })} reason={ne.study.hangulReason}>
+            <Link href={"/study/hangul" as Route} className={buttonVariants({ variant: "secondary", className: "self-start" })}>
               {ne.study.hangulAction}
-            </DisabledAction>
+            </Link>
           </div>
         </section>
         <Suspense fallback={<PageSkeleton />}>

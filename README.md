@@ -162,6 +162,16 @@ Good / Easy (keys 1–4); each button shows when the card will come back. Words 
 bookmarked, and personal word lists can be sent into review. The daily limit and session size are in
 `src/config/revision.ts`.
 
+## Games, Hangul and pronunciation
+
+*दोहोर्‍याइ → खेल* has short games built only from published content: matching, meaning quiz,
+fill-in-the-blank (from example sentences that contain the exact word), sentence ordering (from
+published example sentences and dialogue lines), Korean typing and a daily challenge (the same 10
+questions all day). Wrong answers add words to review. *अध्ययन → हङ्गुल* has the alphabet (approximate
+Nepali sound hints are optional and off by default), the seven final-consonant sounds, a syllable
+builder and an on-screen Korean keyboard for learners without one installed. *उच्चारणका नियम* teaches
+six sound-change rules with examples checked against the standard pronunciation.
+
 ## Project layout
 
 ```

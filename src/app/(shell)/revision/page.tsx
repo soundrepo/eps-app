@@ -20,7 +20,6 @@ import { RevisionNav } from "@/components/revision/revision-nav";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DisabledAction } from "@/components/ui/disabled-action";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { fill, ne } from "@/i18n";
@@ -157,9 +156,12 @@ async function RevisionContent() {
               </li>
             ))}
           </ul>
-          <DisabledAction variant="outline" badge={fill(ne.common.comingInPhase, { n: 9 })} reason={ne.revision.gamesReason}>
-            {ne.revision.gamesTitle}
-          </DisabledAction>
+          <Button asChild variant="outline" className="self-start">
+            <Link href="/revision/games">
+              {ne.games.openGames}
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
         </Card>
       </div>
     </>

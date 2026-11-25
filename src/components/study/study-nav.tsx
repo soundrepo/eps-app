@@ -11,6 +11,7 @@ export function StudyNav() {
         { href: "/study/vocabulary", label: ne.study.tabVocabulary },
         { href: "/study/grammar", label: ne.study.tabGrammar },
         { href: "/study/listening", label: ne.study.tabListening },
+        { href: "/study/hangul", label: ne.hangul.title },
       ]}
     />
   );

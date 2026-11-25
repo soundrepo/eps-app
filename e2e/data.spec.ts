@@ -553,6 +553,70 @@ test("bookmarks and word lists: bookmark a word, build a list by search, send it
   await expect(page.getByText("अहिलेसम्म कुनै शब्द बुकमार्क गरिएको छैन", { exact: false })).toBeVisible();
 });
 
+/* ───────────── Phase 9: games record results; IME-safe typing. ───────────── */
+
+test("matching game: pairing every word records the result and feeds review", async ({ page }) => {
+  await page.goto("/revision/games/matching");
+  await page.waitForLoadState("networkidle");
+  const game = page.getByTestId("game-matching");
+  const korean = game.getByRole("list", { name: "कोरियाली शब्दहरू" }).getByRole("button");
+  const meanings = game.getByRole("list", { name: "नेपाली अर्थहरू" }).getByRole("button");
+  const total = await korean.count();
+  const done = page.getByTestId("game-done");
+  // Try meanings until each word is matched; the board is replaced by the results screen after
+  // the last pair, so stop as soon as that appears.
+  outer: for (let i = 0; i < total; i++) {
+    const word = korean.nth(i);
+    if (await word.isDisabled()) continue;
+    for (let j = 0; j < total; j++) {
+      const meaning = meanings.nth(j);
+      if (await meaning.isDisabled()) continue;
+      await word.click();
+      await meaning.click();
+      if (await done.isVisible()) break outer;
+      if (await word.isDisabled()) break;
+    }
+  }
+  await expect(page.getByTestId("game-done")).toBeVisible();
+  await expect(page.getByTestId("game-done")).toContainText(/नतिजा सुरक्षित भयो/);
+  await auditPage(page);
+});
+
+test("daily challenge: play once, then it shows as done for the day", async ({ page }) => {
+  await page.goto("/revision/games/daily");
+  await page.waitForLoadState("networkidle");
+  const game = page.getByTestId("game-daily");
+  for (let i = 0; i < 10; i++) {
+    if (!(await game.isVisible())) break;
+    await game.getByRole("group", { name: "विकल्पहरू" }).getByRole("button").first().click();
+    await page.getByRole("button", { name: /^(अर्को|सक्नुहोस्)$/ }).click();
+  }
+  await expect(page.getByTestId("game-done")).toBeVisible();
+  await page.goto("/revision/games");
+  await expect(page.getByText("आजको चुनौती पूरा भयो")).toBeVisible();
+});
+
+test("typing game: Enter while the Korean IME is composing does not submit a half-typed answer", async ({ page }) => {
+  await page.goto("/revision/games/typing");
+  await page.waitForLoadState("networkidle");
+  const input = page.getByLabel("कोरियाली उत्तर");
+  await input.click();
+  // Simulate an IME mid-composition: compositionstart, a partial syllable, then Enter.
+  await input.evaluate((el: HTMLInputElement) => el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true })));
+  await input.pressSequentially("학ㄱ");
+  await input.press("Enter");
+  await expect(page.getByText(/^(सही!|सही उत्तर:|झन्डै!)/)).toHaveCount(0);
+  await input.evaluate((el: HTMLInputElement) => el.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "" })));
+  await page.getByRole("button", { name: "जाँच्नुहोस्" }).click();
+  await expect(page.getByText(/सही!|सही उत्तर:|झन्डै!/)).toBeVisible();
+  // The on-screen keyboard is available for learners without a Korean keyboard.
+  await page.getByRole("button", { name: "अर्को" }).click();
+  await page.getByRole("button", { name: "हङ्गुल किबोर्ड" }).click();
+  await page.getByTestId("jamo-keyboard").getByRole("button", { name: "ㅇ", exact: true }).click();
+  await page.getByTestId("jamo-keyboard").getByRole("button", { name: "ㅏ", exact: true }).click();
+  await expect(input).toHaveValue("아");
+});
+
 test.afterAll(async ({ browser }) => {
   // Leave a clean profile for anyone running the app against data-e2e afterwards.
   const page = await browser.newPage();
