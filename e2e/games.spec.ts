@@ -53,3 +53,13 @@ test("pronunciation: six rules with examples and a working quiz", async ({ page 
   await quiz.getByRole("group").getByRole("button").first().click();
   await expect(quiz.getByText(/सही!|सही उत्तर:/)).toBeVisible();
 });
+
+test("dashboard demo preview shows level, badges and suggestions; progress explains XP", async ({ page }) => {
+  await page.goto("/?preview=demo");
+  await expect(page.getByRole("heading", { name: "स्तर ५" })).toBeVisible();
+  await expect(page.getByTestId("badges").getByRole("listitem")).toHaveCount(6);
+  await expect(page.getByTestId("recommendations").getByRole("link")).toHaveCount(3);
+  await page.goto("/progress?preview=demo");
+  await page.getByRole("button", { name: "यी अङ्क कसरी निकालिन्छन्?" }).click();
+  await expect(page.getByText(/^XP: दोहोर्‍याइ २/)).toBeVisible();
+});

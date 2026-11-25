@@ -172,6 +172,14 @@ Nepali sound hints are optional and off by default), the seven final-consonant s
 builder and an on-screen Korean keyboard for learners without one installed. *उच्चारणका नियम* teaches
 six sound-change rules with examples checked against the standard pronunciation.
 
+## Dashboard and progress
+
+The home dashboard and *प्रगति* use only your recorded activity: study minutes (lessons, reviews,
+games and exams), streaks by Kathmandu calendar day, mock scores, accuracy by section and question
+type, words mastered, XP and level, milestone badges and up to three suggestions for what to do next.
+A new learner sees honest empty states. Every figure is defined in
+[`docs/METRICS.md`](docs/METRICS.md) and in the app (*यी अङ्क कसरी निकालिन्छन्?*).
+
 ## Project layout
 
 ```

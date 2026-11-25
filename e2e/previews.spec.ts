@@ -13,7 +13,7 @@ test.describe("dashboard", () => {
     await page.getByRole("navigation", { name: "देखाउने डाटा" }).getByRole("link", { name: "डेमो पूर्वावलोकन" }).click();
     await expect(page).toHaveURL("/?preview=demo");
     await expect(page.locator("[data-demo-banner='data']")).toBeVisible();
-    await expect(page.getByText("लगातार अध्ययन")).toBeVisible();
+    await expect(page.getByText("लगातार अध्ययन", { exact: true })).toBeVisible();
 
     // Column chart: 7 focusable bars, tooltip on keyboard focus, table view with 7 rows.
     const bars = page.locator("svg g[role='img']");
@@ -23,7 +23,7 @@ test.describe("dashboard", () => {
     await page.getByText("तालिकामा हेर्नुहोस्").first().click();
     await expect(page.locator("details[open] tbody tr")).toHaveCount(7);
 
-    await page.getByRole("link", { name: "पाठ जारी राख्नुहोस्" }).click();
+    await page.getByRole("link", { name: "पाठ जारी राख्नुहोस्", exact: true }).click();
     await expect(page).toHaveURL("/study/lessons/demo-first-day");
   });
 });

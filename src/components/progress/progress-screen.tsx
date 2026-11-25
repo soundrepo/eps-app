@@ -23,6 +23,10 @@ const definitions = [
   ne.progress.defAccuracy,
   ne.progress.defMastered,
   ne.progress.defStreak,
+  ne.progress.defXp,
+  ne.progress.defLevel,
+  ne.progress.defBadges,
+  ne.progress.defRecommendations,
 ];
 
 function Definitions() {

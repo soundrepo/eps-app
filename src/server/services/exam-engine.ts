@@ -8,9 +8,10 @@ import { canAcceptAnswer, sectionDeadline } from "@/domain/exam/timer";
 import type { AttemptKind, AttemptMode, QuestionFamily, Section, SubmitReason } from "@/domain/model/enums";
 import { questionSnapshotSchema, toPublicQuestion, type PublicQuestion, type QuestionSnapshot } from "@/domain/schemas/question";
 import { shuffled, seededRandom } from "@/domain/random";
+import { kathmanduLocalDate } from "@/lib/dates";
 import type { Clock } from "../clock";
 import type { AppDatabase, DbHandle } from "../db/client";
-import { attemptItems, attemptSections, contentSourceRefs, mistakes, questionOptions, questions, sourceDocuments, testAttempts } from "../db/schema";
+import { attemptItems, attemptSections, contentSourceRefs, mistakes, questionOptions, questions, sourceDocuments, studySessions, testAttempts } from "../db/schema";
 import { uuidv7 } from "../ids";
 import { ensureMistakeCard } from "./review";
 
@@ -488,6 +489,11 @@ export function submitAttempt(handle: DbHandle, attemptId: string, profileId: st
         timeUsedMs,
       })
       .where(eq(testAttempts.id, attemptId))
+      .run();
+
+    // Study time and active day for progress, streaks and XP (Kathmandu calendar day).
+    t.insert(studySessions)
+      .values({ id: uuidv7(now), profileId, activity: "exam", refType: attempt.kind, refId: attemptId, startedAt: attempt.startedAt, endedAt: now, activeMs: timeUsedMs, localDate: kathmanduLocalDate(now) })
       .run();
 
     // Mistakes notebook: wrong answers open/refresh a mistake; correct answers count towards

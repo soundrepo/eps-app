@@ -1,4 +1,5 @@
 import type { SectionKey } from "@/config/exam-presets";
+import type { BadgeKey, Recommendation } from "@/domain/progress/motivation";
 import type { DataOrigin } from "./content";
 
 /** View models for learner-data screens (dashboard, progress, revision). */
@@ -58,6 +59,19 @@ export interface DashboardView {
   weakAreas: readonly FamilyAccuracy[];
   /** "YYYY-MM-DD" exam day if the learner set one. */
   examDate: string | null;
+  motivation: MotivationView;
+  recommendations: readonly Recommendation[];
+}
+
+export interface MotivationView {
+  xp: number;
+  level: number;
+  /** XP at the start of this level and needed for the next one. */
+  levelStart: number;
+  levelNext: number;
+  levelPercent: number;
+  longestStreak: number;
+  badges: readonly { key: BadgeKey; earnedAt: number }[];
 }
 
 export interface WeeklyMinutes {

@@ -1,7 +1,7 @@
 import { ne } from "@/i18n";
 
 /** Build roadmap shown on the home page. Update CURRENT_PHASE when a phase is accepted. */
-export const CURRENT_PHASE = 10;
+export const CURRENT_PHASE = 11;
 
 export type PhaseStatus = "done" | "current" | "upcoming";
 

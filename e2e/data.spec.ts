@@ -617,6 +617,18 @@ test("typing game: Enter while the Korean IME is composing does not submit a hal
   await expect(input).toHaveValue("아");
 });
 
+/* ───────────── Phase 10: the live dashboard reflects real activity. ───────────── */
+
+test("live dashboard shows badges and a level earned from the activity above", async ({ page }) => {
+  await page.goto("/");
+  const badges = page.getByTestId("badges");
+  await expect(badges).toContainText("पहिलो दोहोर्‍याइ");
+  await expect(badges).toContainText("पहिलो पूर्ण नमुना परीक्षा");
+  await expect(page.getByTestId("xp-progress")).toContainText("XP");
+  await expect(page.getByRole("heading", { name: /^स्तर [०-९]+$/ })).toBeVisible();
+  await auditPage(page);
+});
+
 test.afterAll(async ({ browser }) => {
   // Leave a clean profile for anyone running the app against data-e2e afterwards.
   const page = await browser.newPage();

@@ -5,7 +5,7 @@ import { CARD_STATE, newCardState, previewRatings, rateCard, type CardState, typ
 import { kathmanduLocalDate } from "@/lib/dates";
 import type { Clock } from "../clock";
 import type { AppDatabase, DbHandle } from "../db/client";
-import { contentSourceRefs, questionOptions, questions, reviewCards, reviewLogs, sourceDocuments, vocabularyEntries } from "../db/schema";
+import { contentSourceRefs, questionOptions, questions, reviewCards, reviewLogs, sourceDocuments, studySessions, vocabularyEntries } from "../db/schema";
 import { uuidv7 } from "../ids";
 
 /**
@@ -22,6 +22,10 @@ export class ReviewError extends Error {
     this.name = "ReviewError";
   }
 }
+
+/** Study time credited per review: the measured response time, capped so an idle tab can't inflate it. */
+export const REVIEW_MAX_MS = 60_000;
+const REVIEW_DEFAULT_MS = 8_000;
 
 const startOfKathmanduDay = (now: number) => Date.parse(`${kathmanduLocalDate(now)}T00:00:00+05:45`);
 
@@ -233,9 +237,19 @@ export function rateReview(handle: DbHandle, profileId: string, cardId: string, 
   const row = db.select().from(reviewCards).where(and(eq(reviewCards.id, cardId), eq(reviewCards.profileId, profileId))).get();
   if (!row) throw new ReviewError("not_found", "card not found");
   const next = rateCard(stateOf(row), rating, now);
+  const spent = responseMs === null ? REVIEW_DEFAULT_MS : Math.min(Math.max(0, Math.round(responseMs)), REVIEW_MAX_MS);
+  const localDate = kathmanduLocalDate(now);
   db.transaction((tx) => {
     const t = tx as unknown as AppDatabase;
     t.update(reviewCards).set(next).where(eq(reviewCards.id, cardId)).run();
+    // One "review" study session per Kathmandu day collects the time spent reviewing.
+    const session = t
+      .select({ id: studySessions.id, activeMs: studySessions.activeMs })
+      .from(studySessions)
+      .where(and(eq(studySessions.profileId, profileId), eq(studySessions.activity, "review"), eq(studySessions.localDate, localDate)))
+      .get();
+    if (session) t.update(studySessions).set({ activeMs: session.activeMs + spent, endedAt: now }).where(eq(studySessions.id, session.id)).run();
+    else t.insert(studySessions).values({ id: uuidv7(now), profileId, activity: "review", startedAt: now - spent, endedAt: now, activeMs: spent, localDate }).run();
     t.insert(reviewLogs)
       .values({ id: uuidv7(now), cardId, rating, stateBefore: row.state, dueBefore: row.due, reviewedAt: now, responseMs: responseMs === null ? null : Math.min(Math.max(0, Math.round(responseMs)), 10 * 60_000), source: "srs" })
       .run();

@@ -18,11 +18,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DemoBanner } from "@/components/ui/demo-banner";
-import { DisabledAction } from "@/components/ui/disabled-action";
 import { Ko } from "@/components/ui/lang";
 import { PreviewSwitch } from "@/components/ui/preview-switch";
 import { ProgressBar } from "@/components/ui/progress";
 import { StatTile } from "@/components/ui/stat-tile";
+import { LevelCard, RecommendationsCard } from "./motivation-cards";
 import { isDashboardEmpty, type DashboardView, type PlanItem } from "@/domain/views/learner";
 import { fill, ne } from "@/i18n";
 import {
@@ -60,9 +60,9 @@ function Header({ view, now }: { view: DashboardView; now: number }) {
 
 function FirstSteps() {
   const steps = [
-    { icon: Library, title: ne.dashboard.step1Title, body: ne.dashboard.step1Body, reason: ne.dashboard.step1Reason },
-    { icon: BookOpen, title: ne.dashboard.step2Title, body: ne.dashboard.step2Body, reason: ne.dashboard.step2Reason },
-    { icon: ClipboardCheck, title: ne.dashboard.step3Title, body: ne.dashboard.step3Body, reason: ne.dashboard.step3Reason },
+    { icon: Library, title: ne.dashboard.step1Title, body: ne.dashboard.step1Body, href: "/studio/sources/new" },
+    { icon: BookOpen, title: ne.dashboard.step2Title, body: ne.dashboard.step2Body, href: "/study" },
+    { icon: ClipboardCheck, title: ne.dashboard.step3Title, body: ne.dashboard.step3Body, href: "/exam" },
   ];
   return (
     <section
@@ -84,13 +84,16 @@ function FirstSteps() {
                 <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-soft-ink">
                   <s.icon className="size-5" />
                 </span>
-                <span className="text-sm font-semibold text-ink-muted">{fill(ne.roadmap.phase, { n: [4, 6, 7][i] })}</span>
+                <span className="text-sm font-semibold text-ink-muted">{fill(ne.motivation.stepNumber, { n: i + 1 })}</span>
               </div>
               <h3 className="font-semibold">{s.title}</h3>
               <p className="text-sm text-ink-muted">{s.body}</p>
-              <DisabledAction size="sm" variant="outline" reason={s.reason} className="mt-auto">
-                {s.title}
-              </DisabledAction>
+              <Button asChild size="sm" variant="outline" className="mt-auto self-start">
+                <Link href={s.href as Route}>
+                  {s.title}
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              </Button>
             </li>
           ))}
         </ol>
@@ -218,6 +221,11 @@ function Populated({ view, today }: { view: DashboardView; today: string }) {
             ))}
           </ul>
         </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <RecommendationsCard items={view.recommendations} />
+        <LevelCard m={view.motivation} />
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

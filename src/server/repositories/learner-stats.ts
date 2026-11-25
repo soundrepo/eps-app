@@ -40,6 +40,8 @@ export function countMasteredWords(db: AppDatabase, profileId: string): number {
         and(
           eq(reviewCards.profileId, profileId),
           eq(reviewCards.itemType, "vocabulary"),
+          // One card per word (Korean→Nepali), so a word is never counted twice.
+          eq(reviewCards.direction, "ko_ne"),
           gte(reviewCards.stability, MASTERED_STABILITY_DAYS),
         ),
       )

@@ -47,6 +47,27 @@ export function buildDemoDashboard(now: number): DashboardView {
       { key: "practical_info", section: "reading", correct: 13, total: 20 },
     ],
     examDate: kathmanduLocalDate(now + 42 * DAY),
+    motivation: {
+      xp: 1240,
+      level: 5,
+      levelStart: 1000,
+      levelNext: 1500,
+      levelPercent: 48,
+      longestStreak: 9,
+      badges: [
+        { key: "first_review", earnedAt: now - 30 * DAY },
+        { key: "first_mock", earnedAt: now - 16 * DAY },
+        { key: "streak_7", earnedAt: now - 8 * DAY },
+        { key: "words_25", earnedAt: now - 12 * DAY },
+        { key: "words_100", earnedAt: now - 3 * DAY },
+        { key: "mock_improved", earnedAt: now - 2 * DAY },
+      ],
+    },
+    recommendations: [
+      { key: "reviews_due", href: "/revision/flashcards" },
+      { key: "weak_family", family: "sound_number", section: "listening", href: "/exam" },
+      { key: "start_lesson", href: `/study/lessons/${lesson.id}` },
+    ],
   };
 }
 

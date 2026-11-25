@@ -1,10 +1,12 @@
 import "server-only";
+import { recommend } from "@/domain/progress/motivation";
+import { motivationSummary } from "../services/motivation";
+import { reviewStats } from "../services/review";
 import { bookmarkedIds } from "../services/collections";
 import { count, eq } from "drizzle-orm";
 import { buildDemoDashboard, buildDemoProgress } from "@/demo/learner";
 import { buildDemoStudio } from "@/demo/studio";
 import type { ContentOrigin, QuestionFamily, Section } from "@/domain/model/enums";
-import { streakDays } from "@/domain/progress/streak";
 import type {
   Collection,
   DataOrigin,
@@ -259,7 +261,10 @@ export function getDashboardView(mode: ViewMode, d?: Deps): DashboardView {
   });
   const due = stats.countReviewsDue(db, profile.id, now);
   const cont = stats.lastLessonInProgress(db, profile.id);
-  const weakAreas = familyAccuracy(stats.accuracyBreakdown(db, profile.id))
+  const motivation = motivationSummary(d?.handle ?? getDb(), profile.id, clock);
+  const reviewedToday = reviewStats(d?.handle ?? getDb(), profile.id, clock).reviewedToday;
+  const families = familyAccuracy(stats.accuracyBreakdown(db, profile.id));
+  const weakAreas = families
     .filter((f) => f.total >= 5)
     .sort((a, b) => a.correct / a.total - b.correct / b.total)
     .slice(0, 3);
@@ -270,9 +275,9 @@ export function getDashboardView(mode: ViewMode, d?: Deps): DashboardView {
     continueLesson: cont ? { lessonId: cont.lessonId, titleKo: cont.titleKo, titleNe: cont.titleNe, progressPercent: cont.percent } : null,
     plan: [
       { key: "minutes", done: minutes.get(today) ?? 0, target: profile.dailyGoalMinutes },
-      ...(due > 0 ? [{ key: "reviews" as const, done: 0, target: due }] : []),
+      ...(due + reviewedToday > 0 ? [{ key: "reviews" as const, done: reviewedToday, target: due + reviewedToday }] : []),
     ],
-    streakDays: streakDays(stats.activeDays(db, profile.id), today),
+    streakDays: motivation.streak,
     reviewsDue: due,
     wordsMastered: stats.countMasteredWords(db, profile.id),
     weeklyActivity,
@@ -281,6 +286,28 @@ export function getDashboardView(mode: ViewMode, d?: Deps): DashboardView {
       .map((a) => ({ attemptId: a.attemptId, takenAt: a.takenAt ?? now, scorePoints: a.scorePoints ?? 0, maxPoints: a.maxPoints })),
     weakAreas,
     examDate: profile.examDate,
+    motivation: {
+      xp: motivation.xp,
+      level: motivation.level.level,
+      levelStart: motivation.level.current,
+      levelNext: motivation.level.next,
+      levelPercent: motivation.level.percent,
+      longestStreak: motivation.longestStreak,
+      badges: motivation.badges,
+    },
+    recommendations: recommend({
+      reviewsDue: due,
+      openMistakes: stats.countOpenMistakes(db, profile.id),
+      fullMocks: stats.progressTotals(db, profile.id).mocksTaken,
+      minutesToday: minutes.get(today) ?? 0,
+      dailyGoalMinutes: profile.dailyGoalMinutes,
+      hasPublishedQuestions: countPublishedQuestions(db).reading + countPublishedQuestions(db).listening > 0,
+      weakFamilies: families
+        .filter((f) => f.total > 0)
+        .map((f) => ({ family: f.key, section: f.section, accuracy: f.correct / f.total, total: f.total }))
+        .sort((a, b) => a.accuracy - b.accuracy),
+      continueLessonId: cont?.lessonId ?? null,
+    }),
   };
 }
 
