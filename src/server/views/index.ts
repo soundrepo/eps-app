@@ -60,7 +60,7 @@ function collectionOrigin(origins: readonly ContentOrigin[]): DataOrigin {
 
 function firstRef(refs: readonly content.SourceRefRow[], id: string): SourceRefView | null {
   const r = refs.find((x) => x.entityId === id);
-  return r ? { documentTitle: r.documentTitle, pageFrom: r.pageFrom, pageTo: r.pageTo ?? undefined } : null;
+  return r ? { documentId: r.documentId, documentTitle: r.documentTitle, pageFrom: r.pageFrom, pageTo: r.pageTo ?? undefined } : null;
 }
 
 export interface SettingsView {

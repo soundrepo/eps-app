@@ -16,7 +16,7 @@ const optionalText = (max: number) =>
     .nullish()
     .transform((v) => (v ? v.normalize("NFC").trim() || null : null));
 
-export const CONTENT_EDIT_TYPES = ["vocabulary", "grammar", "dialogue", "info"] as const;
+export const CONTENT_EDIT_TYPES = ["vocabulary", "grammar", "dialogue", "info", "lesson"] as const;
 export type ContentEditType = (typeof CONTENT_EDIT_TYPES)[number];
 
 export const vocabularyEditSchema = z.object({
@@ -52,6 +52,13 @@ export const infoEditSchema = z.object({
   category: z.enum(INFO_CATEGORIES),
 });
 
+export const lessonEditSchema = z.object({
+  titleKo: text(200).pipe(z.string().min(1)),
+  titleNe: text(200),
+  summaryNe: optionalText(1000),
+  objectivesNe: z.array(text(300)).max(8).transform((list) => list.filter(Boolean)),
+});
+
 export const transitionSchema = z.object({
   type: z.enum(CONTENT_EDIT_TYPES),
   id: z.string().min(1).max(64),
@@ -67,3 +74,4 @@ export type VocabularyEdit = z.output<typeof vocabularyEditSchema>;
 export type GrammarEdit = z.output<typeof grammarEditSchema>;
 export type DialogueEdit = z.output<typeof dialogueEditSchema>;
 export type InfoEdit = z.output<typeof infoEditSchema>;
+export type LessonEdit = z.output<typeof lessonEditSchema>;

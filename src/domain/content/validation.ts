@@ -271,4 +271,23 @@ export function validateInfo(t: InfoInput, ctx: ValidationContext = {}): Validat
   return out;
 }
 
+/* ─────────────────────────────────── lessons ─────────────────────────────────── */
+
+export interface LessonInput {
+  titleKo: string;
+  titleNe: string;
+  objectivesNe: readonly string[];
+  origin: ContentOrigin;
+  sourceRefs: readonly SourceRefInput[];
+}
+
+export function validateLesson(l: LessonInput, ctx: ValidationContext = {}): ValidationIssue[] {
+  const out: ValidationIssue[] = [];
+  checkKorean(l.titleKo, "titleKo", true, out);
+  checkNepali(l.titleNe, "titleNe", true, out);
+  l.objectivesNe.forEach((o, i) => checkNepali(o, `objectivesNe.${i}`, true, out));
+  checkSources(l.origin, l.sourceRefs, ctx, out);
+  return out;
+}
+
 export const hasErrors = (issues: readonly ValidationIssue[]): boolean => issues.some((i) => i.severity === "error");

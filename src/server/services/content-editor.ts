@@ -4,6 +4,7 @@ import {
   validateDialogue,
   validateGrammar,
   validateInfo,
+  validateLesson,
   validateVocabulary,
   type SourceRefInput,
   type ValidationContext,
@@ -11,7 +12,7 @@ import {
 } from "@/domain/content/validation";
 import { applyTransition, type ApprovalChecklist, type WorkflowAction } from "@/domain/content/workflow";
 import type { ContentOrigin, ContentStatus } from "@/domain/model/enums";
-import type { ContentEditType, DialogueEdit, GrammarEdit, InfoEdit, VocabularyEdit } from "@/domain/schemas/content";
+import type { ContentEditType, DialogueEdit, GrammarEdit, InfoEdit, LessonEdit, VocabularyEdit } from "@/domain/schemas/content";
 import type { Clock } from "../clock";
 import type { AppDatabase, DbHandle } from "../db/client";
 import {
@@ -22,6 +23,7 @@ import {
   grammarExamples,
   grammarPatterns,
   infoTopics,
+  lessons,
   sourceDocuments,
   sourcePages,
   vocabularyEntries,
@@ -35,9 +37,9 @@ import { uuidv7 } from "../ids";
  * the published version only when it is approved.
  */
 
-type Entity = "vocabulary" | "grammar" | "dialogue" | "info";
-const ENTITY: Record<ContentEditType, Entity> = { vocabulary: "vocabulary", grammar: "grammar", dialogue: "dialogue", info: "info" };
-const TABLE = { vocabulary: vocabularyEntries, grammar: grammarPatterns, dialogue: dialogues, info: infoTopics } as const;
+type Entity = "vocabulary" | "grammar" | "dialogue" | "info" | "lesson";
+const ENTITY: Record<ContentEditType, Entity> = { vocabulary: "vocabulary", grammar: "grammar", dialogue: "dialogue", info: "info", lesson: "lesson" };
+const TABLE = { vocabulary: vocabularyEntries, grammar: grammarPatterns, dialogue: dialogues, info: infoTopics, lesson: lessons } as const;
 type AnyTable = typeof vocabularyEntries;
 const table = (type: ContentEditType) => TABLE[type] as unknown as AnyTable;
 
@@ -74,7 +76,7 @@ export interface LoadedItem {
   type: ContentEditType;
   common: Common;
   /** Current editable fields (shape depends on type). */
-  fields: VocabularyEdit | GrammarEdit | DialogueEdit | InfoEdit;
+  fields: VocabularyEdit | GrammarEdit | DialogueEdit | InfoEdit | LessonEdit;
   sourceRefs: SourceRefView[];
   issues: ValidationIssue[];
 }
@@ -162,6 +164,13 @@ export function loadItem(handle: DbHandle, type: ContentEditType, id: string): L
     const issues = validateDialogue({ ...fields, origin: d.origin, sourceRefs: refInputs(refs), audioAssetId: d.audioAssetId }, ctx);
     return { type, common: pick(d), fields, sourceRefs: refs, issues };
   }
+  if (type === "lesson") {
+    const l = db.select().from(lessons).where(eq(lessons.id, id)).get();
+    if (!l) return null;
+    const fields: LessonEdit = { titleKo: l.titleKo, titleNe: l.titleNe, summaryNe: l.summaryNe, objectivesNe: l.objectivesNe };
+    const issues = validateLesson({ ...fields, origin: l.origin, sourceRefs: refInputs(refs) }, ctx);
+    return { type, common: { ...pick({ ...l, lessonId: null }), lessonId: l.id }, fields, sourceRefs: refs, issues };
+  }
   const t = db.select().from(infoTopics).where(eq(infoTopics.id, id)).get();
   if (!t) return null;
   const fields: InfoEdit = { titleKo: t.titleKo, titleNe: t.titleNe, bodyNe: t.bodyNe, category: t.category };
@@ -174,7 +183,7 @@ function revision(db: AppDatabase, type: ContentEditType, id: string, version: n
 }
 
 /** Save editor fields. Allowed while the item is a draft (published items are revised instead). */
-export function saveItem(handle: DbHandle, type: ContentEditType, id: string, fields: VocabularyEdit | GrammarEdit | DialogueEdit | InfoEdit, clock: Clock, actorName: string | null): LoadedItem {
+export function saveItem(handle: DbHandle, type: ContentEditType, id: string, fields: VocabularyEdit | GrammarEdit | DialogueEdit | InfoEdit | LessonEdit, clock: Clock, actorName: string | null): LoadedItem {
   const { db } = handle;
   const current = loadItem(handle, type, id);
   if (!current) throw new ContentError("not_found", "item not found");
@@ -197,6 +206,8 @@ export function saveItem(handle: DbHandle, type: ContentEditType, id: string, fi
       t.update(dialogues).set({ ...f, version, updatedAt: now }).where(eq(dialogues.id, id)).run();
       t.delete(dialogueLines).where(eq(dialogueLines.dialogueId, id)).run();
       lines.forEach((l, i) => t.insert(dialogueLines).values({ id: uuidv7(now), dialogueId: id, position: i + 1, ...l }).run());
+    } else if (type === "lesson") {
+      t.update(lessons).set({ ...(fields as LessonEdit), version, updatedAt: now }).where(eq(lessons.id, id)).run();
     } else {
       t.update(infoTopics).set({ ...(fields as InfoEdit), version, updatedAt: now }).where(eq(infoTopics.id, id)).run();
     }

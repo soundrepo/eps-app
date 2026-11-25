@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { ContentEntityType, ContentOrigin } from "@/domain/model/enums";
 import type { AppDatabase } from "../db/client";
@@ -37,6 +37,7 @@ export type LessonRow = typeof lessons.$inferSelect;
 
 export interface SourceRefRow {
   entityId: string;
+  documentId: string;
   documentTitle: string;
   pageFrom: number;
   pageTo: number | null;
@@ -144,13 +145,15 @@ export function listSourceRefs(db: AppDatabase, entityType: ContentEntityType, e
   return db
     .select({
       entityId: contentSourceRefs.entityId,
+      documentId: contentSourceRefs.documentId,
       documentTitle: sourceDocuments.title,
       pageFrom: contentSourceRefs.pageFrom,
       pageTo: contentSourceRefs.pageTo,
     })
     .from(contentSourceRefs)
     .innerJoin(sourceDocuments, eq(sourceDocuments.id, contentSourceRefs.documentId))
-    .where(and(eq(contentSourceRefs.entityType, entityType), inArray(contentSourceRefs.entityId, [...entityIds])))
+    // The vocabulary-index page is a reviewer aid; learners are pointed at the page that teaches the item.
+    .where(and(eq(contentSourceRefs.entityType, entityType), inArray(contentSourceRefs.entityId, [...entityIds]), sql`coalesce(${contentSourceRefs.note}, '') <> 'vocab_index'`))
     .orderBy(asc(contentSourceRefs.pageFrom))
     .all();
 }

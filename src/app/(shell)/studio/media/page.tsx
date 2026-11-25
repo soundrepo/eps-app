@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shell/page-header";
 import { AudioMappingActions } from "@/components/studio/audio-mapping-actions";
-import { AudioPlayer } from "@/components/studio/audio-player";
+import { AudioPlayer } from "@/components/ui/audio-player";
 import { AudioUpload } from "@/components/studio/audio-upload";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";

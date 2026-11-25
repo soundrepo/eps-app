@@ -17,6 +17,7 @@ import {
   dialogueEditSchema,
   grammarEditSchema,
   infoEditSchema,
+  lessonEditSchema,
   transitionSchema,
   vocabularyEditSchema,
   type ContentEditType,
@@ -109,7 +110,7 @@ export async function generateSectionDraftsAction(documentId: string): Promise<S
 
 /* ───────────────────────────── content editor ───────────────────────────── */
 
-const editSchemas = { vocabulary: vocabularyEditSchema, grammar: grammarEditSchema, dialogue: dialogueEditSchema, info: infoEditSchema } as const;
+const editSchemas = { vocabulary: vocabularyEditSchema, grammar: grammarEditSchema, dialogue: dialogueEditSchema, info: infoEditSchema, lesson: lessonEditSchema } as const;
 
 function actorName(): string | null {
   try {

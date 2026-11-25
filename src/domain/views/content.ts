@@ -11,6 +11,8 @@ export type { ContentOrigin };
 export type DataOrigin = "demo" | "live";
 
 export interface SourceRefView {
+  /** Present for imported documents: the badge then links to the exact page. */
+  documentId?: string;
   documentTitle: string;
   pageFrom: number;
   pageTo?: number;

@@ -131,6 +131,21 @@ export function ContentEditorForm({ type, id, initial, editable, onSave }: { typ
           <TextField id={fid("contextNe")} label={F.contextNe} value={str("contextNe")} onChange={set("contextNe")} long readOnly={ro} maxLength={1000} />
           <RowList idPrefix={fid("ln")} title={F.lines} rows={(fields.lines as Row[]) ?? []} columns={[{ key: "speakerLabel", label: F.speakerLabel, ko: true }, { key: "textKo", label: F.textKo, ko: true }, { key: "textNe", label: F.textNe }]} onChange={set("lines")} addLabel={F.addLine} readOnly={ro} max={40} />
         </>
+      ) : type === "lesson" ? (
+        <>
+          <TextField id={fid("titleKo")} label={F.titleKo} value={str("titleKo")} onChange={set("titleKo")} ko readOnly={ro} maxLength={200} />
+          <TextField id={fid("titleNe")} label={F.titleNe} value={str("titleNe")} onChange={set("titleNe")} readOnly={ro} maxLength={200} />
+          <TextField id={fid("summaryNe")} label={F.summaryNe} value={str("summaryNe")} onChange={set("summaryNe")} long readOnly={ro} maxLength={1000} />
+          <TextField
+            id={fid("objectivesNe")}
+            label={F.objectivesNe}
+            value={((fields.objectivesNe as string[] | undefined) ?? []).join("\n")}
+            onChange={(v) => set("objectivesNe")(v.split("\n").slice(0, 8))}
+            long
+            readOnly={ro}
+            maxLength={2500}
+          />
+        </>
       ) : (
         <>
           <TextField id={fid("titleKo")} label={F.titleKo} value={str("titleKo")} onChange={set("titleKo")} ko readOnly={ro} maxLength={200} />

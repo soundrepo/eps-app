@@ -4,7 +4,7 @@ import { allowedActions, type WorkflowAction } from "@/domain/content/workflow";
 import { CONTENT_STATUSES, type ContentStatus } from "@/domain/model/enums";
 import type { ContentEditType } from "@/domain/schemas/content";
 import { getDb, type DbHandle } from "../db/client";
-import { contentSourceRefs, dialogues, grammarPatterns, infoTopics, vocabularyEntries } from "../db/schema";
+import { contentSourceRefs, dialogues, grammarPatterns, infoTopics, lessons, vocabularyEntries } from "../db/schema";
 import { listRevisions, loadItem, type LoadedItem, type RevisionView } from "../services/content-editor";
 
 /** View models for the Content Studio list and editor screens. */
@@ -32,7 +32,7 @@ export interface ContentListView {
   rows: ContentListRow[];
 }
 
-const ENTITY = { vocabulary: "vocabulary", grammar: "grammar", dialogue: "dialogue", info: "info" } as const;
+const ENTITY = { vocabulary: "vocabulary", grammar: "grammar", dialogue: "dialogue", info: "info", lesson: "lesson" } as const;
 
 function columns(type: ContentEditType) {
   switch (type) {
@@ -44,6 +44,8 @@ function columns(type: ContentEditType) {
       return { t: dialogues, ko: dialogues.titleKo, ne: dialogues.titleNe, en: sql<string | null>`null`, sort: dialogues.sortOrder };
     case "info":
       return { t: infoTopics, ko: sql<string>`coalesce(${infoTopics.titleKo}, '')`, ne: infoTopics.titleNe, en: sql<string | null>`null`, sort: infoTopics.sortOrder };
+    case "lesson":
+      return { t: lessons, ko: lessons.titleKo, ne: lessons.titleNe, en: sql<string | null>`null`, sort: lessons.sortOrder };
   }
 }
 

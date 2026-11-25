@@ -2,6 +2,7 @@
 
 import { Play } from "lucide-react";
 import { useState } from "react";
+import { AudioPlayer } from "@/components/ui/audio-player";
 import { DisabledAction } from "@/components/ui/disabled-action";
 import { SourceBadge } from "@/components/ui/source-badge";
 import { ToggleChip } from "@/components/ui/toggle";
@@ -48,7 +49,9 @@ export function DialogueStudy({
         <DisabledAction variant="secondary" icon={<Play aria-hidden="true" />} reason={ne.common.audioReason}>
           {ne.common.audioPlay}
         </DisabledAction>
-      ) : null}
+      ) : (
+        <AudioPlayer src={`/api/media/${dialogue.audioId}`} label={`${ne.common.audioPlay}: ${dialogue.titleNe || dialogue.titleKo}`} />
+      )}
 
       <ol className="flex flex-col gap-3" aria-label={fill(ne.listening.lines, { n: dialogue.lines.length })}>
         {dialogue.lines.map((line) => {
