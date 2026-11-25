@@ -81,6 +81,7 @@ function EditorBody({ view }: { view: ContentEditorView }) {
             initial={view.fields as unknown as Record<string, unknown>}
             editable={common.status === "draft"}
             onSave={saveContentAction}
+            audioChoices={view.audioChoices}
           />
         </Card>
 
@@ -126,6 +127,7 @@ function EditorBody({ view }: { view: ContentEditorView }) {
               canRevise={view.canRevise}
               hasErrors={errors.length > 0}
               hasWarnings={warnings.length > 0}
+              isQuestion={type === "question"}
               onTransition={transitionContentAction}
               onRevise={reviseContentAction}
             />

@@ -13,7 +13,15 @@ import { DEFAULT_EXAM_PRESET_KEY, getExamPreset, presetTotals, type ExamPreset }
 import { presetShortfalls, type QuestionBankCounts } from "@/domain/views/exam";
 import { fill, ne } from "@/i18n";
 import { cn } from "@/lib/cn";
+import { LessonPracticeStart, StartTestButton } from "@/components/exam/start-test";
+import { buttonVariants } from "@/components/ui/button";
+import { formatDualDateNe } from "@/lib/dates";
+import { formatHundredthsNe } from "@/lib/numbers";
 import { getExamCentreView } from "@/server/views";
+import { getExamStartView } from "@/server/views/exam";
+import type { Route } from "next";
+import Link from "next/link";
+import { startAttemptAction } from "./actions";
 
 export const metadata: Metadata = { title: ne.exam.title };
 
@@ -21,6 +29,10 @@ const sectionName = { reading: ne.exam.sectionReading, listening: ne.exam.sectio
 
 interface TestCard {
   key: string;
+  /** Attempt kind passed to the start action. */
+  kind?: "full_mock" | "reading" | "listening" | "random" | "mistakes";
+  count?: number;
+  lessons?: { id: string; titleKo: string; titleNe: string; questions: number }[];
   icon: LucideIcon;
   title: string;
   description: string;
@@ -78,11 +90,15 @@ function TestCardView({ card, bank }: { card: TestCard; bank: QuestionBankCounts
           })}
         </ul>
       ) : null}
-      {ready ? null : (
+      {!ready ? (
         <DisabledAction variant={card.featured ? "primary" : "outline"} reason={reason} className="mt-auto">
           {ne.exam.start}
         </DisabledAction>
-      )}
+      ) : card.lessons ? (
+        <LessonPracticeStart lessons={card.lessons} onStart={startAttemptAction} />
+      ) : card.kind ? (
+        <StartTestButton input={{ kind: card.kind, count: card.count }} onStart={startAttemptAction} variant={card.featured ? "primary" : "outline"} />
+      ) : null}
     </li>
   );
 }
@@ -90,15 +106,26 @@ function TestCardView({ card, bank }: { card: TestCard; bank: QuestionBankCounts
 async function ExamCentre() {
   await connection();
   const view = getExamCentreView();
+  const start = getExamStartView();
   const full = getExamPreset(DEFAULT_EXAM_PRESET_KEY);
+  const bankTotal = view.bank.reading + view.bank.listening;
   const cards: TestCard[] = [
-    { key: "full", icon: ClipboardCheck, title: ne.exam.fullTitle, description: ne.exam.fullDesc, preset: full, featured: true },
-    { key: "reading", icon: BookOpenText, title: ne.exam.readingTitle, description: ne.exam.readingDesc, preset: getExamPreset("reading_only") },
-    { key: "listening", icon: Headphones, title: ne.exam.listeningTitle, description: ne.exam.listeningDesc, preset: getExamPreset("listening_only") },
-    { key: "topic", icon: Target, title: ne.exam.topicTitle, description: ne.exam.topicDesc, blockedReason: ne.exam.reasonBank },
-    { key: "random", icon: Shuffle, title: ne.exam.randomTitle, description: ne.exam.randomDesc, blockedReason: ne.exam.reasonBank },
+    { key: "full", kind: "full_mock", icon: ClipboardCheck, title: ne.exam.fullTitle, description: ne.exam.fullDesc, preset: full, featured: true },
+    { key: "reading", kind: "reading", icon: BookOpenText, title: ne.exam.readingTitle, description: ne.exam.readingDesc, preset: getExamPreset("reading_only") },
+    { key: "listening", kind: "listening", icon: Headphones, title: ne.exam.listeningTitle, description: ne.exam.listeningDesc, preset: getExamPreset("listening_only") },
+    {
+      key: "topic",
+      icon: Target,
+      title: ne.exam.topicTitle,
+      description: ne.exam.topicDesc,
+      lessons: start.lessonsWithQuestions,
+      blockedReason: start.lessonsWithQuestions.length ? undefined : ne.exam.reasonLessons,
+    },
+    { key: "random", kind: "random", count: 10, icon: Shuffle, title: ne.exam.randomTitle, description: ne.exam.randomDesc, blockedReason: bankTotal ? undefined : ne.exam.reasonBank },
     {
       key: "mistakes",
+      kind: "mistakes",
+      count: 20,
       icon: XCircle,
       title: ne.exam.mistakesTitle,
       description: ne.exam.mistakesDesc,
@@ -109,6 +136,17 @@ async function ExamCentre() {
   return (
     <>
       <div className="flex flex-col gap-8">
+        {start.active.length ? (
+          <Notice tone="info" title={ne.exam.activeTitle}>
+            <span className="flex flex-col items-start gap-2">
+              {start.active.map((a) => (
+                <Link key={a.id} href={`/exam/attempt/${a.id}` as Route} className={buttonVariants({ size: "sm" })} data-testid="continue-attempt">
+                  {fill(ne.exam.continueAttempt, { date: formatDualDateNe(a.startedAt) })}
+                </Link>
+              ))}
+            </span>
+          </Notice>
+        ) : null}
         <section aria-labelledby="tests-title" className="flex flex-col gap-4">
           <h2 id="tests-title" className="text-xl font-bold">
             {ne.exam.testsTitle}
@@ -127,9 +165,25 @@ async function ExamCentre() {
               <h2 id="history-title" className="sr-only">
                 {ne.exam.historyTitle}
               </h2>
-              <EmptyState icon={<History />} title={ne.exam.historyEmpty}>
-                {ne.exam.historyEmptyBody}
-              </EmptyState>
+              {view.history.length ? (
+                <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-5">
+                  <h3 className="font-semibold">{ne.exam.historyTitle}</h3>
+                  <ol className="flex flex-col divide-y divide-line" data-testid="exam-history">
+                    {view.history.map((h) => (
+                      <li key={h.attemptId}>
+                        <Link href={`/exam/results/${h.attemptId}` as Route} className="flex items-center justify-between gap-3 py-2.5 hover:text-accent">
+                          <span className="text-sm">{formatDualDateNe(h.takenAt)}</span>
+                          <span className="font-semibold tabular-nums">{`${formatHundredthsNe(h.scorePoints)} / ${formatHundredthsNe(h.maxPoints)}`}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ) : (
+                <EmptyState icon={<History />} title={ne.exam.historyEmpty}>
+                  {ne.exam.historyEmptyBody}
+                </EmptyState>
+              )}
             </section>
             <Notice tone="warning">{ne.exam.scoreNote}</Notice>
           </div>

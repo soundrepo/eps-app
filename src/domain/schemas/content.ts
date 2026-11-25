@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { INFO_CATEGORIES, PARTS_OF_SPEECH } from "@/domain/model/enums";
+import { INFO_CATEGORIES, PARTS_OF_SPEECH, QUESTION_FAMILIES, SECTIONS } from "@/domain/model/enums";
 import { WORKFLOW_ACTIONS } from "@/domain/content/workflow";
 
 /**
@@ -16,7 +16,7 @@ const optionalText = (max: number) =>
     .nullish()
     .transform((v) => (v ? v.normalize("NFC").trim() || null : null));
 
-export const CONTENT_EDIT_TYPES = ["vocabulary", "grammar", "dialogue", "info", "lesson"] as const;
+export const CONTENT_EDIT_TYPES = ["vocabulary", "grammar", "dialogue", "info", "lesson", "question"] as const;
 export type ContentEditType = (typeof CONTENT_EDIT_TYPES)[number];
 
 export const vocabularyEditSchema = z.object({
@@ -59,6 +59,22 @@ export const lessonEditSchema = z.object({
   objectivesNe: z.array(text(300)).max(8).transform((list) => list.filter(Boolean)),
 });
 
+export const questionEditSchema = z.object({
+  section: z.enum(SECTIONS),
+  family: z.enum(QUESTION_FAMILIES),
+  stemKo: text(1000),
+  passageKo: optionalText(3000),
+  transcriptKo: optionalText(3000),
+  stemNe: optionalText(1000),
+  options: z.array(z.object({ textKo: text(300), textNe: optionalText(300) })).length(4),
+  correctOption: z.coerce.number().int().min(1).max(4),
+  explanationNe: text(3000),
+  skillNoteNe: optionalText(300),
+  difficulty: z.coerce.number().int().min(1).max(5),
+  audioAssetId: z.string().max(64).nullish().transform((v) => v || null),
+  lessonId: z.string().max(64).nullish().transform((v) => v || null),
+});
+
 export const transitionSchema = z.object({
   type: z.enum(CONTENT_EDIT_TYPES),
   id: z.string().min(1).max(64),
@@ -75,3 +91,4 @@ export type GrammarEdit = z.output<typeof grammarEditSchema>;
 export type DialogueEdit = z.output<typeof dialogueEditSchema>;
 export type InfoEdit = z.output<typeof infoEditSchema>;
 export type LessonEdit = z.output<typeof lessonEditSchema>;
+export type QuestionEdit = z.output<typeof questionEditSchema>;

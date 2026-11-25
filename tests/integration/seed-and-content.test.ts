@@ -30,7 +30,7 @@ describe("base data", () => {
     expect(t.db.select().from(usefulLinks).all()).toHaveLength(5);
     expect(t.db.select().from(learnerProfiles).all()).toHaveLength(1);
     expect(countByOrigin(t.db, "demo")).toEqual({
-      questions: 8,
+      questions: 40,
       vocabulary: 22,
       grammar: 5,
       dialogues: 2,
@@ -79,10 +79,13 @@ describe("demo content is valid content", () => {
         options: options.map((o) => ({ position: o.position, textKo: o.textKo })),
         correctOption: q.correctOption,
         explanationNe: q.explanationNe,
+        audioAssetId: q.audioAssetId,
+        transcriptKo: q.transcriptKo,
         origin: q.origin,
         sourceRefs: [],
       });
       expect(issues, q.id).toEqual([]);
+      if (q.section === "listening") expect(q.audioAssetId, q.id).toBeTruthy();
     }
   });
 
@@ -105,7 +108,7 @@ describe("demo content is valid content", () => {
   });
 
   it("counts published questions per section for exam readiness", () => {
-    expect(countPublishedQuestions(t.db)).toEqual({ reading: 8, listening: 0 });
+    expect(countPublishedQuestions(t.db)).toEqual({ reading: 20, listening: 20 });
   });
 
   it("indexes vocabulary for Korean full-text search", () => {
@@ -145,7 +148,7 @@ describe("removing and restoring demo content", () => {
     ensureBaseData(t.db, clock);
     seedDemoContent(t.db, clock);
     seedDemoContent(t.db, clock);
-    expect(countByOrigin(t.db, "demo").questions).toBe(8);
+    expect(countByOrigin(t.db, "demo").questions).toBe(40);
   });
 });
 

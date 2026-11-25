@@ -137,6 +137,22 @@ applying it creates **draft** lessons that need Nepali titles and review before 
    come from file names and are matched to the pages that print them; confirm the proposal and the
    audio is attached to the dialogue drafts on those pages. Audio never plays automatically.
 
+## Mock exams (UBT style)
+
+Exam centre (*परीक्षा*) offers the full mock (Reading 20 questions / 25 min, then Listening 20 / 25 min,
+100 marks), each section alone, mixed practice, practice by lesson and *my mistakes*. The exam screen
+works like the tablet test: one question at a time, a question palette, keyboard keys (1–4 answer,
+←/→ move, M mark), a countdown from the server's clock, and listening audio that plays only when you
+press Play (two plays per question, a failed load is not counted). Every answer is saved at once;
+closing the browser and coming back resumes with the same remaining time. Answers, translations and
+explanations stay on the server until you submit. Results show marks per section and question type,
+and every question with the correct answer, a Nepali explanation, the listening transcript and its
+source page. Wrong answers go to *my mistakes* and leave it after two correct answers in a row.
+
+Until your own questions are written and published, a labelled **demo** bank of 40 original
+questions keeps the exam usable. Its listening audio is a generated placeholder tone, **not speech**:
+import the HRDK MP3s and write listening questions for real practice. Scores are mock scores only.
+
 ## Project layout
 
 ```

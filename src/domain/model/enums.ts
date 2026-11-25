@@ -103,6 +103,7 @@ export const PRESENTATIONS = ["ubt", "cbt"] as const;
 export const ATTEMPT_KINDS = ["full_mock", "reading", "listening", "topic", "random", "bookmarked", "mistakes"] as const;
 export type AttemptKind = (typeof ATTEMPT_KINDS)[number];
 export const ATTEMPT_MODES = ["exam", "practice"] as const;
+export type AttemptMode = (typeof ATTEMPT_MODES)[number];
 export const ATTEMPT_STATUSES = ["in_progress", "submitted", "abandoned"] as const;
 export type AttemptStatus = (typeof ATTEMPT_STATUSES)[number];
 export const SUBMIT_REASONS = ["user", "timeout", "recovered"] as const;

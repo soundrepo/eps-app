@@ -4,9 +4,10 @@ import { ArrowUp, Plus, Save, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
+import { QUESTION_FAMILIES as QUESTION_FAMILY_BY_SECTION } from "@/config/exam-presets";
 import { INFO_CATEGORIES, PARTS_OF_SPEECH } from "@/domain/model/enums";
 import type { ContentEditType } from "@/domain/schemas/content";
-import { ne } from "@/i18n";
+import { fill, ne } from "@/i18n";
 
 type Row = Record<string, string>;
 type Fields = Record<string, unknown>;
@@ -65,7 +66,7 @@ function RowList({ idPrefix, title, rows, columns, onChange, addLabel, readOnly,
   );
 }
 
-export function ContentEditorForm({ type, id, initial, editable, onSave }: { type: ContentEditType; id: string; initial: Fields; editable: boolean; onSave: (type: ContentEditType, id: string, fields: Fields) => Promise<SaveOutcome> }) {
+export function ContentEditorForm({ type, id, initial, editable, onSave, audioChoices = [] }: { type: ContentEditType; id: string; initial: Fields; editable: boolean; onSave: (type: ContentEditType, id: string, fields: Fields) => Promise<SaveOutcome>; audioChoices?: { id: string; label: string }[] }) {
   const [fields, setFields] = useState<Fields>(initial);
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -131,6 +132,8 @@ export function ContentEditorForm({ type, id, initial, editable, onSave }: { typ
           <TextField id={fid("contextNe")} label={F.contextNe} value={str("contextNe")} onChange={set("contextNe")} long readOnly={ro} maxLength={1000} />
           <RowList idPrefix={fid("ln")} title={F.lines} rows={(fields.lines as Row[]) ?? []} columns={[{ key: "speakerLabel", label: F.speakerLabel, ko: true }, { key: "textKo", label: F.textKo, ko: true }, { key: "textNe", label: F.textNe }]} onChange={set("lines")} addLabel={F.addLine} readOnly={ro} max={40} />
         </>
+      ) : type === "question" ? (
+        <QuestionFields fields={fields} setFields={setFields} fid={fid} ro={ro} audioChoices={audioChoices} />
       ) : type === "lesson" ? (
         <>
           <TextField id={fid("titleKo")} label={F.titleKo} value={str("titleKo")} onChange={set("titleKo")} ko readOnly={ro} maxLength={200} />
@@ -169,5 +172,103 @@ export function ContentEditorForm({ type, id, initial, editable, onSave }: { typ
       )}
       <div aria-live="polite">{message ? <p className={message.ok ? "text-sm font-medium text-success" : "text-sm font-medium text-danger"} role={message.ok ? undefined : "alert"}>{message.text}</p> : null}</div>
     </form>
+  );
+}
+
+type QFields = Record<string, unknown> & { options?: { textKo: string; textNe: string | null }[] };
+
+/** Question editor: Korean question + four options, the correct one, Nepali explanation, audio. */
+function QuestionFields({ fields, setFields, fid, ro, audioChoices }: { fields: QFields; setFields: (f: (prev: Fields) => Fields) => void; fid: (k: string) => string; ro: boolean; audioChoices: { id: string; label: string }[] }) {
+  const Q = ne.editor.question;
+  const str = (k: string) => (fields[k] as string | null | undefined) ?? "";
+  const set = (k: string) => (v: unknown) => setFields((f) => ({ ...f, [k]: v }));
+  const section = (str("section") || "reading") as "reading" | "listening";
+  const options = fields.options ?? [];
+  const setOption = (i: number, patch: Partial<{ textKo: string; textNe: string | null }>) =>
+    setFields((f) => ({ ...f, options: ((f.options as QFields["options"]) ?? []).map((o, j) => (j === i ? { ...o, ...patch } : o)) }));
+  const roHint = ro ? `${fid("ro")}` : undefined;
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field id={fid("section")} label={Q.section}>
+          <Select
+            id={fid("section")}
+            value={section}
+            disabled={ro}
+            aria-describedby={roHint}
+            onChange={(e) => {
+              const next = e.target.value as "reading" | "listening";
+              setFields((f) => ({ ...f, section: next, family: QUESTION_FAMILY_BY_SECTION[next][0] }));
+            }}
+          >
+            <option value="reading">{ne.exam.sectionReading}</option>
+            <option value="listening">{ne.exam.sectionListening}</option>
+          </Select>
+        </Field>
+        <Field id={fid("family")} label={Q.family}>
+          <Select id={fid("family")} value={str("family")} disabled={ro} aria-describedby={roHint} onChange={(e) => set("family")(e.target.value)}>
+            {QUESTION_FAMILY_BY_SECTION[section].map((f) => (
+              <option key={f} value={f}>
+                {ne.results.families[f]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field id={fid("difficulty")} label={Q.difficulty}>
+          <Select id={fid("difficulty")} value={String(fields.difficulty ?? 2)} disabled={ro} aria-describedby={roHint} onChange={(e) => set("difficulty")(Number(e.target.value))}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+      <TextField id={fid("stemKo")} label={Q.stemKo} value={str("stemKo")} onChange={set("stemKo")} ko readOnly={ro} maxLength={1000} />
+      <TextField id={fid("passageKo")} label={Q.passageKo} value={str("passageKo")} onChange={set("passageKo")} ko long readOnly={ro} maxLength={3000} />
+      {section === "listening" ? (
+        <>
+          <Field id={fid("audio")} label={Q.audio}>
+            <Select id={fid("audio")} value={str("audioAssetId")} disabled={ro} aria-describedby={roHint} onChange={(e) => set("audioAssetId")(e.target.value || null)}>
+              <option value="">{Q.noAudio}</option>
+              {audioChoices.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <TextField id={fid("transcriptKo")} label={Q.transcriptKo} value={str("transcriptKo")} onChange={set("transcriptKo")} ko long readOnly={ro} maxLength={3000} />
+        </>
+      ) : null}
+      <TextField id={fid("stemNe")} label={Q.stemNe} value={str("stemNe")} onChange={set("stemNe")} readOnly={ro} maxLength={1000} />
+      <fieldset className="flex flex-col gap-3 rounded-[var(--radius-control)] border border-line p-4">
+        <legend className="px-1 text-sm font-semibold">{Q.options}</legend>
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="grid gap-2 sm:grid-cols-2">
+            <div className="flex flex-col gap-1">
+              <label htmlFor={fid(`opt${i}ko`)} className="text-xs font-medium text-ink-muted">{fill(Q.optionKo, { n: i + 1 })}</label>
+              <Input id={fid(`opt${i}ko`)} lang="ko" value={options[i]?.textKo ?? ""} readOnly={ro} maxLength={300} onChange={(e) => setOption(i, { textKo: e.target.value })} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor={fid(`opt${i}ne`)} className="text-xs font-medium text-ink-muted">{fill(Q.optionNe, { n: i + 1 })}</label>
+              <Input id={fid(`opt${i}ne`)} value={options[i]?.textNe ?? ""} readOnly={ro} maxLength={300} onChange={(e) => setOption(i, { textNe: e.target.value || null })} />
+            </div>
+          </div>
+        ))}
+      </fieldset>
+      <fieldset className="flex flex-wrap items-center gap-4">
+        <legend className="mb-2 text-sm font-medium">{Q.correct}</legend>
+        {[1, 2, 3, 4].map((n) => (
+          <label key={n} className="flex items-center gap-2 text-sm">
+            <input type="radio" name={fid("correct")} value={n} checked={Number(fields.correctOption) === n} disabled={ro} aria-describedby={roHint} onChange={() => set("correctOption")(n)} className="size-5 accent-[var(--accent)]" />
+            {fill(Q.optionKo, { n }).replace(/ \(.*\)$/, "")}
+          </label>
+        ))}
+      </fieldset>
+      <TextField id={fid("explanationNe")} label={Q.explanationNe} value={str("explanationNe")} onChange={set("explanationNe")} long readOnly={ro} maxLength={3000} />
+      <TextField id={fid("skillNoteNe")} label={Q.skillNoteNe} value={str("skillNoteNe")} onChange={set("skillNoteNe")} readOnly={ro} maxLength={300} />
+      <TextField id={fid("lessonId")} label={Q.lessonId} value={str("lessonId")} onChange={set("lessonId")} readOnly={ro} maxLength={64} />
+    </>
   );
 }

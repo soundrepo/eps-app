@@ -65,10 +65,14 @@ test.describe("studio", () => {
   });
 });
 
-test("exam centre gates every test on the question bank, with the reason shown", async ({ page }) => {
+test("exam centre opens tests the bank can fill and explains the rest", async ({ page }) => {
   await page.goto("/exam");
-  await expect(page.getByText("प्रकाशित पढाइ प्रश्न: ८/२०").first()).toBeVisible();
+  await expect(page.getByText("प्रकाशित पढाइ प्रश्न: २०/२०").first()).toBeVisible();
+  await expect(page.getByText("प्रकाशित सुनाइ प्रश्न: २०/२०").first()).toBeVisible();
   const starts = page.getByRole("button", { name: "सुरु गर्नुहोस्" });
   await expect(starts).toHaveCount(6);
-  for (const b of await starts.all()) await expect(b).toHaveAttribute("aria-disabled", "true");
+  // Full mock, reading, listening, lesson practice and mixed practice can start; "mistakes" waits
+  // for a first attempt and says so.
+  await expect(page.locator('button[aria-disabled="true"]', { hasText: "सुरु गर्नुहोस्" })).toHaveCount(1);
+  await expect(page.getByText("गल्ती संग्रहमा अहिले कुनै प्रश्न छैन।", { exact: false })).toBeVisible();
 });

@@ -16,6 +16,7 @@ import { fill, ne } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { formatNumberNe } from "@/lib/numbers";
 import { getContentList, type ContentListView } from "@/server/views/content-studio";
+import { createQuestionAction } from "../actions";
 
 export const metadata: Metadata = { title: ne.editor.listTitle };
 
@@ -96,6 +97,19 @@ function ContentListBody({ view }: { view: ContentListView }) {
         <button type="submit" className={buttonVariants({ variant: "outline" })}>{ne.editor.filterAction}</button>
       </form>
 
+      {view.type === "question" ? (
+        <div className="flex flex-col gap-2 rounded-[var(--radius-control)] bg-surface-sunken p-4">
+          <p className="text-sm text-ink-muted">{ne.editor.question.newNote}</p>
+          <div className="flex flex-wrap gap-2">
+            <form action={createQuestionAction.bind(null, "reading")}>
+              <button type="submit" className={buttonVariants({ variant: "outline", size: "sm" })}>{ne.editor.question.newReading}</button>
+            </form>
+            <form action={createQuestionAction.bind(null, "listening")}>
+              <button type="submit" className={buttonVariants({ variant: "outline", size: "sm" })}>{ne.editor.question.newListening}</button>
+            </form>
+          </div>
+        </div>
+      ) : null}
       <p className="text-sm text-ink-muted" data-testid="content-count">{fill(ne.editor.count, { n: view.total })}</p>
 
       {view.rows.length === 0 ? (

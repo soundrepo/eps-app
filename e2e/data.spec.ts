@@ -407,6 +407,98 @@ test("phase 5 endpoints refuse cross-site requests and serve media by id only", 
   expect((await request.get("/api/authoring/lessons/missing")).status()).toBe(404);
 });
 
+/* ───────────── Phase 7: UBT exam simulator on the original demo bank (synthetic audio). ───────────── */
+
+test("full mock: answers by keyboard, survives reload, keeps answers secret, then reading → listening → results", async ({ page }) => {
+  // Collect every response the browser receives while the exam runs (the "network audit").
+  const bodies: string[] = [];
+  page.on("response", async (res) => {
+    const type = res.headers()["content-type"] ?? "";
+    if (/text\/(html|x-component)|json/.test(type)) bodies.push(await res.text().catch(() => ""));
+  });
+
+  await page.goto("/exam");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "सुरु गर्नुहोस्" }).first().click();
+  await expect(page).toHaveURL(/\/exam\/attempt\/[0-9a-f-]{36}$/);
+  const runner = page.getByTestId("exam-runner");
+  await expect(runner).toHaveAttribute("data-section", "reading");
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByTestId("countdown")).toContainText(/२[४५]:[०-९][०-९]/);
+
+  await page.keyboard.press("2");
+  await expect(page.getByRole("radio").nth(1)).toBeChecked();
+  await expect(page.getByTestId("answered-count")).toHaveText("उत्तर दिइएका: २० मध्ये १");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("4");
+  await expect(page.getByRole("radio").nth(3)).toBeChecked();
+  await page.getByRole("button", { name: /पछि हेर्न चिन्ह/ }).click();
+  await expect(page.getByTestId("palette").getByRole("button").nth(1)).toHaveAccessibleName(/चिन्ह लगाइएको/);
+  await auditPage(page);
+
+  // Reload: answers and the server deadline survive.
+  await page.waitForTimeout(600); // let the last save land
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByTestId("answered-count")).toHaveText("उत्तर दिइएका: २० मध्ये २");
+  await expect(page.getByRole("radio").nth(1)).toBeChecked();
+
+  // Nothing secret reached the browser while the exam was running.
+  for (const secret of ["correctOption", "explanationNe", "transcriptKo", "skillNoteNe"]) {
+    expect(bodies.some((b) => b.includes(secret)), secret).toBe(false);
+  }
+
+  // Phone width: no sideways scrolling on the exam screen.
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 860 });
+
+  // Finish reading → listening starts at once.
+  await page.getByRole("complementary").getByRole("button", { name: "यो खण्ड सक्नुहोस्" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "खण्ड सक्नुहोस्" }).click();
+  await expect(runner).toHaveAttribute("data-section", "listening");
+
+  // Listening: two plays allowed, counted on the server; nothing plays before the button is pressed.
+  const player = page.getByTestId("listening-player");
+  await expect(player).toHaveAttribute("data-state", "idle");
+  const play = player.getByRole("button", { name: "सुन्नुहोस्" });
+  await play.click();
+  await expect(player).toContainText("२ मध्ये १ पटक सुन्न बाँकी");
+  await expect(player.getByRole("button", { name: "सुन्नुहोस्" })).toBeEnabled({ timeout: 10_000 });
+  await player.getByRole("button", { name: "सुन्नुहोस्" }).click();
+  await expect(player.getByRole("button", { name: "सुन्ने पटक सकियो" })).toBeDisabled({ timeout: 10_000 });
+  await auditPage(page);
+
+  // Submit → results with every question reviewable.
+  await page.getByRole("complementary").getByRole("button", { name: "उत्तर बुझाउनुहोस्" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "बुझाउनुहोस्" }).click();
+  await expect(page).toHaveURL(/\/exam\/results\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("result-score")).toContainText("/ १००");
+  await expect(page.getByTestId("review-list").getByRole("listitem").filter({ has: page.getByText("व्याख्या:") })).toHaveCount(40);
+  await page.getByRole("link", { name: "गलत र बाँकी मात्र" }).click();
+  await expect(page).toHaveURL(/filter=wrong/);
+  await auditPage(page);
+
+  await page.goto("/exam");
+  await expect(page.getByTestId("exam-history").getByRole("link")).toHaveCount(1);
+  await expect(page.getByTestId("continue-attempt")).toHaveCount(0);
+});
+
+test("practice: immediate Nepali feedback after each answer, and the answer then stays fixed", async ({ page }) => {
+  await page.goto("/exam");
+  await page.waitForLoadState("networkidle");
+  const random = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "मिश्रित अभ्यास" }) });
+  await random.getByRole("button", { name: "सुरु गर्नुहोस्" }).click();
+  await expect(page.getByTestId("exam-runner")).toHaveAttribute("data-mode", "practice");
+  await page.waitForLoadState("networkidle");
+  await page.keyboard.press("1");
+  const feedback = page.getByTestId("practice-feedback");
+  await expect(feedback).toBeVisible();
+  await expect(feedback).toContainText(/सही उत्तर!|गलत। सही उत्तर/);
+  await expect(page.getByRole("radio").first()).toBeDisabled();
+  await auditPage(page);
+});
+
 test.afterAll(async ({ browser }) => {
   // Leave a clean profile for anyone running the app against data-e2e afterwards.
   const page = await browser.newPage();

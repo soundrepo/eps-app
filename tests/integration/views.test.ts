@@ -108,7 +108,7 @@ describe("learner views are computed from recorded activity only", () => {
   });
 
   it("exam centre counts the published question bank", () => {
-    expect(getExamCentreView(deps).bank).toEqual({ reading: 8, listening: 0, mistakes: 0 });
+    expect(getExamCentreView(deps).bank).toEqual({ reading: 20, listening: 20, mistakes: 0 });
   });
 
   it("studio is empty until a PDF is imported or drafts exist", () => {

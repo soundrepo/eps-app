@@ -26,6 +26,7 @@ export function WorkflowPanel({
   canRevise,
   hasErrors,
   hasWarnings,
+  isQuestion = false,
   onTransition,
   onRevise,
 }: {
@@ -35,12 +36,13 @@ export function WorkflowPanel({
   canRevise: boolean;
   hasErrors: boolean;
   hasWarnings: boolean;
+  isQuestion?: boolean;
   onTransition: (input: unknown) => Promise<TransitionOutcome>;
   onRevise: (type: ContentEditType, id: string) => Promise<ReviseOutcome>;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [checks, setChecks] = useState({ naturalNepali: false, noUnsupportedFacts: false, warnings: false });
+  const [checks, setChecks] = useState({ naturalNepali: false, noUnsupportedFacts: false, unambiguous: false, warnings: false });
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const base = `wf-${type}-${id}`;
@@ -54,7 +56,7 @@ export function WorkflowPanel({
         id,
         action,
         note: action === "reject" ? reason : null,
-        checklist: action === "approve" ? { naturalNepali: checks.naturalNepali, noUnsupportedFacts: checks.noUnsupportedFacts, answerUnambiguous: true } : undefined,
+        checklist: action === "approve" ? { naturalNepali: checks.naturalNepali, noUnsupportedFacts: checks.noUnsupportedFacts, answerUnambiguous: checks.unambiguous } : undefined,
         warningsAcknowledged: action === "approve" ? checks.warnings : undefined,
       });
       setMessage(res.ok ? { ok: true, text: fill(ne.editor.done, { status: ne.studio.status[res.status as keyof typeof ne.studio.status] ?? res.status }) } : { ok: false, text: refusal(res.error) });
@@ -85,6 +87,12 @@ export function WorkflowPanel({
             <Checkbox checked={checks.noUnsupportedFacts} onChange={(e) => setChecks((c) => ({ ...c, noUnsupportedFacts: e.target.checked }))} />
             {ne.editor.checkFacts}
           </label>
+          {isQuestion ? (
+            <label className="flex items-start gap-2 text-sm">
+              <Checkbox checked={checks.unambiguous} onChange={(e) => setChecks((c) => ({ ...c, unambiguous: e.target.checked }))} />
+              {ne.editor.checkUnambiguous}
+            </label>
+          ) : null}
           {hasWarnings ? (
             <label className="flex items-start gap-2 text-sm">
               <Checkbox checked={checks.warnings} onChange={(e) => setChecks((c) => ({ ...c, warnings: e.target.checked }))} />

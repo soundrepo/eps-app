@@ -4,8 +4,8 @@ import { allowedActions, type WorkflowAction } from "@/domain/content/workflow";
 import { CONTENT_STATUSES, type ContentStatus } from "@/domain/model/enums";
 import type { ContentEditType } from "@/domain/schemas/content";
 import { getDb, type DbHandle } from "../db/client";
-import { contentSourceRefs, dialogues, grammarPatterns, infoTopics, lessons, vocabularyEntries } from "../db/schema";
-import { listRevisions, loadItem, type LoadedItem, type RevisionView } from "../services/content-editor";
+import { contentSourceRefs, dialogues, grammarPatterns, infoTopics, lessons, questions, vocabularyEntries } from "../db/schema";
+import { listAudioChoices, listRevisions, loadItem, type LoadedItem, type RevisionView } from "../services/content-editor";
 
 /** View models for the Content Studio list and editor screens. */
 
@@ -32,7 +32,7 @@ export interface ContentListView {
   rows: ContentListRow[];
 }
 
-const ENTITY = { vocabulary: "vocabulary", grammar: "grammar", dialogue: "dialogue", info: "info", lesson: "lesson" } as const;
+const ENTITY = { vocabulary: "vocabulary", grammar: "grammar", dialogue: "dialogue", info: "info", lesson: "lesson", question: "question" } as const;
 
 function columns(type: ContentEditType) {
   switch (type) {
@@ -46,6 +46,8 @@ function columns(type: ContentEditType) {
       return { t: infoTopics, ko: sql<string>`coalesce(${infoTopics.titleKo}, '')`, ne: infoTopics.titleNe, en: sql<string | null>`null`, sort: infoTopics.sortOrder };
     case "lesson":
       return { t: lessons, ko: lessons.titleKo, ne: lessons.titleNe, en: sql<string | null>`null`, sort: lessons.sortOrder };
+    case "question":
+      return { t: questions, ko: sql<string>`coalesce(nullif(${questions.passageKo}, ''), ${questions.stemKo})`, ne: sql<string>`coalesce(${questions.stemNe}, '')`, en: sql<string | null>`null`, sort: questions.createdAt };
   }
 }
 
@@ -102,6 +104,8 @@ export function getContentList(params: { type: ContentEditType; status?: Content
 }
 
 export interface ContentEditorView extends LoadedItem {
+  /** Audio files that a listening question can use. */
+  audioChoices: { id: string; label: string }[];
   actions: WorkflowAction[];
   canRevise: boolean;
   revisions: RevisionView[];
@@ -112,6 +116,7 @@ export function getContentEditor(type: ContentEditType, id: string, handle: DbHa
   if (!item) return null;
   return {
     ...item,
+    audioChoices: type === "question" ? listAudioChoices(handle) : [],
     actions: allowedActions(item.common.status),
     canRevise: item.common.status === "published",
     revisions: listRevisions(handle, type, id).reverse(),

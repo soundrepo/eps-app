@@ -2,9 +2,10 @@
  * DEMO QUESTIONS — original practice items written for this app (not from any textbook or past
  * exam). They exercise the question tables, validation and the public/secret split until real
  * questions are authored and reviewed in the Content Studio. Seeded with origin = "demo".
- * Listening demo items arrive with the exam simulator (Phase 7).
+ * Further reading items and the listening items live in questions-bank.ts.
  */
 import type { QuestionFamily, Section } from "@/domain/model/enums";
+import { DEMO_LISTENING, DEMO_READING_EXTRA } from "./questions-bank";
 
 export interface DemoQuestion {
   id: string;
@@ -19,12 +20,16 @@ export interface DemoQuestion {
   explanationNe: string;
   skillNoteNe: string;
   difficulty: 1 | 2 | 3 | 4 | 5;
+  /** Listening transcript (shown only after submission). */
+  transcriptKo?: string | null;
+  /** Listening items get a generated placeholder tone (not speech). */
+  audio?: boolean;
 }
 
 const FILL_BLANK = "다음 빈칸에 들어갈 가장 알맞은 것을 고르십시오.";
 const SAME_CONTENT = "다음 글의 내용과 같은 것을 고르십시오.";
 
-export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
+const DEMO_READING_BASE: readonly DemoQuestion[] = [
   {
     id: "demo-q01",
     lessonId: "demo-first-day",
@@ -141,3 +146,5 @@ export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
     difficulty: 2,
   },
 ];
+
+export const DEMO_QUESTIONS: readonly DemoQuestion[] = [...DEMO_READING_BASE, ...DEMO_READING_EXTRA, ...DEMO_LISTENING];

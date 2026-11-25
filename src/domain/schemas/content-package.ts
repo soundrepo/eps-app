@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { INFO_CATEGORIES, PARTS_OF_SPEECH } from "@/domain/model/enums";
+import { INFO_CATEGORIES, PARTS_OF_SPEECH, QUESTION_FAMILIES, SECTIONS } from "@/domain/model/enums";
 
 /**
  * Content package v1 — what an author (for example Claude Code, working outside the app from an
@@ -65,6 +65,23 @@ export const packageItemSchema = z.discriminatedUnion("type", [
     titleNe: neText(200),
     bodyNe: neText(8000),
     category: z.enum(INFO_CATEGORIES).default("culture"),
+  }),
+  z.object({
+    type: z.literal("question"),
+    ...base,
+    section: z.enum(SECTIONS),
+    family: z.enum(QUESTION_FAMILIES),
+    stemKo: ko.max(1000),
+    passageKo: z.string().trim().max(3000).nullish(),
+    transcriptKo: z.string().trim().max(3000).nullish(),
+    stemNe: z.string().trim().max(1000).nullish(),
+    options: z.array(z.object({ textKo: ko.max(300), textNe: z.string().trim().max(300).nullish() })).length(4),
+    correctOption: z.number().int().min(1).max(4),
+    explanationNe: neText(3000),
+    skillNoteNe: z.string().trim().max(300).nullish(),
+    difficulty: z.number().int().min(1).max(5).default(2),
+    /** Must be an audio file already imported into this app (listening questions). */
+    audioAssetId: z.string().max(64).nullish(),
   }),
 ]);
 

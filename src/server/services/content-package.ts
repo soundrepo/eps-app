@@ -24,6 +24,9 @@ import {
   importBatches,
   infoTopics,
   lessons,
+  mediaAssets,
+  questionOptions,
+  questions,
   sourceDocuments,
   sourcePages,
   vocabularyEntries,
@@ -128,7 +131,7 @@ export class PackageError extends Error {
   }
 }
 
-const TABLES = { vocabulary: vocabularyEntries, grammar: grammarPatterns, dialogue: dialogues, info: infoTopics } as const;
+const TABLES = { vocabulary: vocabularyEntries, grammar: grammarPatterns, dialogue: dialogues, info: infoTopics, question: questions } as const;
 type AnyTable = typeof vocabularyEntries;
 
 const ROLLBACK = Symbol("dry-run rollback");
@@ -150,6 +153,7 @@ export function importContentPackage(handle: DbHandle, raw: string, options: { d
   const report: PackageReport = { items: rawItems.length, created: 0, updated: 0, conflicts: [], invalid: [], batchId: null };
   const pageCounts = new Map(db.select({ id: sourceDocuments.id, n: sourceDocuments.pageCount }).from(sourceDocuments).all().map((d) => [d.id, d.n]));
   const lessonIds = new Set(db.select({ id: lessons.id }).from(lessons).all().map((l) => l.id));
+  const audioIds = new Set(db.select({ id: mediaAssets.id, kind: mediaAssets.kind }).from(mediaAssets).all().filter((m) => m.kind === "audio").map((m) => m.id));
 
   try {
     importInTransaction();
@@ -181,6 +185,9 @@ export function importContentPackage(handle: DbHandle, raw: string, options: { d
       });
       if (badRef) return void report.invalid.push({ index, message: `sourceRefs: page ${badRef.pageFrom} is not in document ${badRef.documentId}` });
       if (item.lessonId && !lessonIds.has(item.lessonId)) return void report.invalid.push({ index, message: `lessonId: unknown lesson ${item.lessonId}` });
+      if (item.type === "question" && item.audioAssetId && !audioIds.has(item.audioAssetId)) {
+        return void report.invalid.push({ index, message: `audioAssetId: no imported audio file ${item.audioAssetId}` });
+      }
 
       const table = TABLES[item.type] as unknown as AnyTable;
       const existing = item.id
@@ -233,6 +240,25 @@ function writeItem(t: AppDatabase, item: PackageItem, id: string, isNew: boolean
     else t.update(dialogues).set(d).where(eq(dialogues.id, id)).run();
     t.delete(dialogueLines).where(eq(dialogueLines.dialogueId, id)).run();
     item.lines.forEach((l, i) => t.insert(dialogueLines).values({ id: uuidv7(now), dialogueId: id, position: i + 1, ...l }).run());
+  } else if (item.type === "question") {
+    const q = {
+      section: item.section,
+      family: item.family,
+      stemKo: item.stemKo,
+      passageKo: item.passageKo ?? null,
+      transcriptKo: item.transcriptKo ?? null,
+      stemNe: item.stemNe ?? null,
+      correctOption: item.correctOption,
+      explanationNe: item.explanationNe,
+      skillNoteNe: item.skillNoteNe ?? null,
+      difficulty: item.difficulty,
+      audioAssetId: item.audioAssetId ?? null,
+      ...common,
+    };
+    if (isNew) t.insert(questions).values({ ...q, ...fresh }).run();
+    else t.update(questions).set(q).where(eq(questions.id, id)).run();
+    t.delete(questionOptions).where(eq(questionOptions.questionId, id)).run();
+    item.options.forEach((o, i) => t.insert(questionOptions).values({ id: uuidv7(now), questionId: id, position: i + 1, textKo: o.textKo, textNe: o.textNe ?? null }).run());
   } else {
     const n = { titleKo: item.titleKo ?? null, titleNe: item.titleNe, bodyNe: item.bodyNe, category: item.category, ...common };
     if (isNew) t.insert(infoTopics).values({ ...n, ...fresh }).run();

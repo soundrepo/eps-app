@@ -1,6 +1,8 @@
 "use server";
 
 import { refresh } from "next/cache";
+import type { Route } from "next";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { PAGE_REVIEW_STATUSES } from "@/domain/model/enums";
 import { systemClock } from "@/server/clock";
@@ -10,7 +12,7 @@ import { getDocument, getPage, setPageReview } from "@/server/repositories/sourc
 import { DraftError, generateSectionDrafts, generateVocabularyDrafts, type SectionDraftReport, type VocabularyDraftReport } from "@/server/services/drafts";
 import { applyStructure, buildProposal, findProfileFor } from "@/server/services/structure";
 import { AudioImportError, confirmAudioMapping, proposeAudioMapping } from "@/server/services/audio-import";
-import { ContentError, reviseItem, saveItem, transitionItem } from "@/server/services/content-editor";
+import { ContentError, createQuestionDraft, reviseItem, saveItem, transitionItem } from "@/server/services/content-editor";
 import { getOrCreateActiveProfile } from "@/server/repositories/profile";
 import {
   CONTENT_EDIT_TYPES,
@@ -18,6 +20,7 @@ import {
   grammarEditSchema,
   infoEditSchema,
   lessonEditSchema,
+  questionEditSchema,
   transitionSchema,
   vocabularyEditSchema,
   type ContentEditType,
@@ -110,7 +113,7 @@ export async function generateSectionDraftsAction(documentId: string): Promise<S
 
 /* ───────────────────────────── content editor ───────────────────────────── */
 
-const editSchemas = { vocabulary: vocabularyEditSchema, grammar: grammarEditSchema, dialogue: dialogueEditSchema, info: infoEditSchema, lesson: lessonEditSchema } as const;
+const editSchemas = { vocabulary: vocabularyEditSchema, grammar: grammarEditSchema, dialogue: dialogueEditSchema, info: infoEditSchema, lesson: lessonEditSchema, question: questionEditSchema } as const;
 
 function actorName(): string | null {
   try {
@@ -199,4 +202,10 @@ export async function confirmAudioAction(documentId: string): Promise<AudioMappi
     logger.error("confirming audio mapping failed", { err });
     return { ok: false, error: "failed" };
   }
+}
+
+/** Create an empty original question draft and open it in the editor. */
+export async function createQuestionAction(section: "reading" | "listening"): Promise<void> {
+  const id = createQuestionDraft(getDb(), section === "listening" ? "listening" : "reading", systemClock, actorName());
+  redirect(`/studio/content/question/${id}` as Route);
 }

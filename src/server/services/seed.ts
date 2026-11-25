@@ -13,6 +13,7 @@ import {
   DEMO_VOCABULARY,
 } from "@/demo/content";
 import { DEMO_QUESTIONS } from "@/demo/questions";
+import { demoToneKey, synthToneWav } from "@/domain/media/synth";
 import type { Clock } from "../clock";
 import type { AppDatabase } from "../db/client";
 import {
@@ -23,6 +24,7 @@ import {
   grammarExamples,
   grammarPatterns,
   importBatches,
+  mediaAssets,
   infoTopics,
   lessons,
   questionOptions,
@@ -37,7 +39,7 @@ import { META, deleteMeta, getMeta, setMeta } from "../repositories/meta";
 import { getOrCreateActiveProfile } from "../repositories/profile";
 
 /** Bump when the demo fixtures change in a way existing databases should pick up. */
-export const DEMO_SEED_VERSION = "1";
+export const DEMO_SEED_VERSION = "2";
 const DEMO_BATCH_ID = "demo-seed";
 
 const TOPIC_CATEGORY: Record<string, (typeof topics.$inferInsert)["category"]> = {
@@ -87,6 +89,7 @@ export function seedDemoContent(db: AppDatabase, clock: Clock): OriginCounts {
 
   db.transaction((tx) => {
     deleteByOrigin(tx as unknown as AppDatabase, "demo");
+    tx.delete(mediaAssets).where(eq(mediaAssets.origin, "demo_synthetic")).run();
     tx.delete(importBatches).where(eq(importBatches.id, DEMO_BATCH_ID)).run();
     tx.insert(importBatches)
       .values({ id: DEMO_BATCH_ID, kind: "demo_seed", schemaVersion: Number(DEMO_SEED_VERSION), summary: { note: "original demo content" }, createdAt: now })
@@ -179,7 +182,17 @@ export function seedDemoContent(db: AppDatabase, clock: Clock): OriginCounts {
         .run(),
     );
 
+    let toneSeed = 0;
     for (const q of DEMO_QUESTIONS) {
+      let audioAssetId: string | null = null;
+      if (q.audio) {
+        toneSeed++;
+        audioAssetId = demoAudioId(toneSeed);
+        // Generated on request by /api/media (no file on disk); clearly a placeholder, not speech.
+        tx.insert(mediaAssets)
+          .values({ id: audioAssetId, kind: "audio", storageKey: demoToneKey(toneSeed), mime: "audio/wav", byteSize: synthToneWav(toneSeed).byteLength, sha256: `demo-tone-${toneSeed}`, durationMs: 2400, originalFilename: `demo-tone-${toneSeed}.wav`, origin: "demo_synthetic", permissionStatus: "permitted", licenceNote: "Generated placeholder tone (not speech)", createdAt: now })
+          .run();
+      }
       tx.insert(questions)
         .values({
           id: q.id,
@@ -189,6 +202,8 @@ export function seedDemoContent(db: AppDatabase, clock: Clock): OriginCounts {
           stemKo: q.stemKo,
           passageKo: q.passageKo,
           stemNe: q.stemNe,
+          transcriptKo: q.transcriptKo ?? null,
+          audioAssetId,
           correctOption: q.correctOption,
           explanationNe: q.explanationNe,
           skillNoteNe: q.skillNoteNe,
@@ -208,11 +223,15 @@ export function seedDemoContent(db: AppDatabase, clock: Clock): OriginCounts {
   return countByOrigin(db, "demo");
 }
 
+/** Stable UUID-shaped ids for the generated demo audio rows. */
+export const demoAudioId = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, "0")}`;
+
 /** Remove every demo row and remember the choice so it isn't re-seeded on the next start. */
 export function removeDemoContent(db: AppDatabase, clock: Clock): OriginCounts {
   let removed!: OriginCounts;
   db.transaction((tx) => {
     removed = deleteByOrigin(tx as unknown as AppDatabase, "demo");
+    tx.delete(mediaAssets).where(eq(mediaAssets.origin, "demo_synthetic")).run();
     tx.delete(importBatches).where(eq(importBatches.id, DEMO_BATCH_ID)).run();
     setMeta(tx as unknown as AppDatabase, META.demoRemoved, "1", clock.now());
     deleteMeta(tx as unknown as AppDatabase, META.demoSeedVersion);

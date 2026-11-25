@@ -5,6 +5,7 @@ import {
   validateGrammar,
   validateInfo,
   validateLesson,
+  validateQuestion,
   validateVocabulary,
   type SourceRefInput,
   type ValidationContext,
@@ -12,7 +13,7 @@ import {
 } from "@/domain/content/validation";
 import { applyTransition, type ApprovalChecklist, type WorkflowAction } from "@/domain/content/workflow";
 import type { ContentOrigin, ContentStatus } from "@/domain/model/enums";
-import type { ContentEditType, DialogueEdit, GrammarEdit, InfoEdit, LessonEdit, VocabularyEdit } from "@/domain/schemas/content";
+import type { ContentEditType, DialogueEdit, GrammarEdit, InfoEdit, LessonEdit, QuestionEdit, VocabularyEdit } from "@/domain/schemas/content";
 import type { Clock } from "../clock";
 import type { AppDatabase, DbHandle } from "../db/client";
 import {
@@ -24,6 +25,9 @@ import {
   grammarPatterns,
   infoTopics,
   lessons,
+  mediaAssets,
+  questionOptions,
+  questions,
   sourceDocuments,
   sourcePages,
   vocabularyEntries,
@@ -37,9 +41,9 @@ import { uuidv7 } from "../ids";
  * the published version only when it is approved.
  */
 
-type Entity = "vocabulary" | "grammar" | "dialogue" | "info" | "lesson";
-const ENTITY: Record<ContentEditType, Entity> = { vocabulary: "vocabulary", grammar: "grammar", dialogue: "dialogue", info: "info", lesson: "lesson" };
-const TABLE = { vocabulary: vocabularyEntries, grammar: grammarPatterns, dialogue: dialogues, info: infoTopics, lesson: lessons } as const;
+type Entity = "vocabulary" | "grammar" | "dialogue" | "info" | "lesson" | "question";
+const ENTITY: Record<ContentEditType, Entity> = { vocabulary: "vocabulary", grammar: "grammar", dialogue: "dialogue", info: "info", lesson: "lesson", question: "question" };
+const TABLE = { vocabulary: vocabularyEntries, grammar: grammarPatterns, dialogue: dialogues, info: infoTopics, lesson: lessons, question: questions } as const;
 type AnyTable = typeof vocabularyEntries;
 const table = (type: ContentEditType) => TABLE[type] as unknown as AnyTable;
 
@@ -76,7 +80,7 @@ export interface LoadedItem {
   type: ContentEditType;
   common: Common;
   /** Current editable fields (shape depends on type). */
-  fields: VocabularyEdit | GrammarEdit | DialogueEdit | InfoEdit | LessonEdit;
+  fields: VocabularyEdit | GrammarEdit | DialogueEdit | InfoEdit | LessonEdit | QuestionEdit;
   sourceRefs: SourceRefView[];
   issues: ValidationIssue[];
 }
@@ -164,6 +168,41 @@ export function loadItem(handle: DbHandle, type: ContentEditType, id: string): L
     const issues = validateDialogue({ ...fields, origin: d.origin, sourceRefs: refInputs(refs), audioAssetId: d.audioAssetId }, ctx);
     return { type, common: pick(d), fields, sourceRefs: refs, issues };
   }
+  if (type === "question") {
+    const q = db.select().from(questions).where(eq(questions.id, id)).get();
+    if (!q) return null;
+    const opts = db.select().from(questionOptions).where(eq(questionOptions.questionId, id)).orderBy(asc(questionOptions.position)).all();
+    const fields: QuestionEdit = {
+      section: q.section,
+      family: q.family,
+      stemKo: q.stemKo,
+      passageKo: q.passageKo,
+      transcriptKo: q.transcriptKo,
+      stemNe: q.stemNe,
+      options: [1, 2, 3, 4].map((p) => {
+        const o = opts.find((x) => x.position === p);
+        return { textKo: o?.textKo ?? "", textNe: o?.textNe ?? null };
+      }),
+      correctOption: q.correctOption,
+      explanationNe: q.explanationNe,
+      skillNoteNe: q.skillNoteNe,
+      difficulty: q.difficulty,
+      audioAssetId: q.audioAssetId,
+      lessonId: q.lessonId,
+    };
+    const media = q.audioAssetId ? db.select({ id: mediaAssets.id, kind: mediaAssets.kind }).from(mediaAssets).where(eq(mediaAssets.id, q.audioAssetId)).all() : [];
+    const issues = validateQuestion(
+      {
+        ...fields,
+        imageAssetId: q.imageAssetId,
+        options: fields.options.map((o, i) => ({ position: i + 1, textKo: o.textKo, textNe: o.textNe, imageAssetId: opts[i]?.imageAssetId ?? null })),
+        origin: q.origin,
+        sourceRefs: refInputs(refs),
+      },
+      { ...ctx, mediaKinds: new Map(media.map((m) => [m.id, m.kind])) },
+    );
+    return { type, common: pick(q), fields, sourceRefs: refs, issues };
+  }
   if (type === "lesson") {
     const l = db.select().from(lessons).where(eq(lessons.id, id)).get();
     if (!l) return null;
@@ -183,7 +222,7 @@ function revision(db: AppDatabase, type: ContentEditType, id: string, version: n
 }
 
 /** Save editor fields. Allowed while the item is a draft (published items are revised instead). */
-export function saveItem(handle: DbHandle, type: ContentEditType, id: string, fields: VocabularyEdit | GrammarEdit | DialogueEdit | InfoEdit | LessonEdit, clock: Clock, actorName: string | null): LoadedItem {
+export function saveItem(handle: DbHandle, type: ContentEditType, id: string, fields: VocabularyEdit | GrammarEdit | DialogueEdit | InfoEdit | LessonEdit | QuestionEdit, clock: Clock, actorName: string | null): LoadedItem {
   const { db } = handle;
   const current = loadItem(handle, type, id);
   if (!current) throw new ContentError("not_found", "item not found");
@@ -206,6 +245,12 @@ export function saveItem(handle: DbHandle, type: ContentEditType, id: string, fi
       t.update(dialogues).set({ ...f, version, updatedAt: now }).where(eq(dialogues.id, id)).run();
       t.delete(dialogueLines).where(eq(dialogueLines.dialogueId, id)).run();
       lines.forEach((l, i) => t.insert(dialogueLines).values({ id: uuidv7(now), dialogueId: id, position: i + 1, ...l }).run());
+    } else if (type === "question") {
+      const { options, ...f } = fields as QuestionEdit;
+      t.update(questions).set({ ...f, version, updatedAt: now }).where(eq(questions.id, id)).run();
+      options.forEach((o, i) => {
+        t.update(questionOptions).set({ textKo: o.textKo, textNe: o.textNe }).where(and(eq(questionOptions.questionId, id), eq(questionOptions.position, i + 1))).run();
+      });
     } else if (type === "lesson") {
       t.update(lessons).set({ ...(fields as LessonEdit), version, updatedAt: now }).where(eq(lessons.id, id)).run();
     } else {
@@ -244,7 +289,7 @@ export function transitionItem(handle: DbHandle, type: ContentEditType, id: stri
     issues: item.issues,
     checklist: options.checklist,
     warningsAcknowledged: options.warningsAcknowledged,
-    isQuestion: false,
+    isQuestion: type === "question",
   });
   if (!result.ok) throw new ContentError("transition_refused", `cannot ${action}`, result.reason);
   if (action === "reject" && !options.note?.trim()) throw new ContentError("transition_refused", "a reason is required", "reason_required");
@@ -300,6 +345,32 @@ export function reviseItem(handle: DbHandle, type: ContentEditType, id: string, 
     revision(t, type, copyId, row.version + 1, "created", { revisionOf: id }, actorName, null, now);
   });
   return copyId;
+}
+
+/** A new, empty original question (draft) for the Studio editor. */
+export function createQuestionDraft(handle: DbHandle, section: "reading" | "listening", clock: Clock, actorName: string | null): string {
+  const now = clock.now();
+  const id = uuidv7(now);
+  handle.db.transaction((tx) => {
+    const t = tx as unknown as AppDatabase;
+    t.insert(questions)
+      .values({ id, section, family: section === "reading" ? "vocab_grammar" : "conversation", stemKo: "", correctOption: 1, status: "draft", origin: "manual_original", createdAt: now, updatedAt: now })
+      .run();
+    for (let p = 1; p <= 4; p++) t.insert(questionOptions).values({ id: uuidv7(now), questionId: id, position: p, textKo: "" }).run();
+    revision(t, "question", id, 1, "created", { section }, actorName, null, now);
+  });
+  return id;
+}
+
+/** Audio files that can be attached to listening questions. */
+export function listAudioChoices(handle: DbHandle): { id: string; label: string }[] {
+  return handle.db
+    .select({ id: mediaAssets.id, file: mediaAssets.originalFilename, track: mediaAssets.trackNumber })
+    .from(mediaAssets)
+    .where(eq(mediaAssets.kind, "audio"))
+    .orderBy(asc(mediaAssets.trackNumber), asc(mediaAssets.originalFilename))
+    .all()
+    .map((m) => ({ id: m.id, label: `${m.track !== null ? `#${m.track} · ` : ""}${m.file ?? m.id}` }));
 }
 
 export interface RevisionView {
