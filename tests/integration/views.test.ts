@@ -112,7 +112,9 @@ describe("learner views are computed from recorded activity only", () => {
   });
 
   it("studio is empty until a PDF is imported or drafts exist", () => {
-    expect(getStudioView("live", deps)).toEqual({ origin: "live", documents: [], reviewQueue: [] });
+    expect(getStudioView("live", deps)).toMatchObject({ origin: "live", documents: [], reviewQueue: [] });
+    // The published demo content passes the integrity audit.
+    expect(getStudioView("live", deps).integrity).toMatchObject({ counts: { untraceable: 0, page_out_of_range: 0, options_invalid: 0, listening_no_audio: 0 }, findings: [] });
     t.db.insert(vocabularyEntries)
       .values({ id: "draft-1", hangul: "작업복", hangulSearch: "작업복", meaningNe: "", origin: "source_extracted", status: "draft" })
       .run();

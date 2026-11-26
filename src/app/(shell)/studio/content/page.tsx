@@ -90,9 +90,10 @@ function ContentListBody({ view }: { view: ContentListView }) {
             ))}
           </select>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        {/* basis-48: wraps onto its own line on phones instead of shrinking to nothing. */}
+        <div className="flex min-w-0 grow basis-48 flex-col gap-1.5">
           <label htmlFor="content-q" className="text-sm font-medium">{ne.editor.searchLabel}</label>
-          <input id="content-q" name="q" type="search" defaultValue={view.q} placeholder={ne.editor.searchPlaceholder} maxLength={100} autoComplete="off" className={cn(selectClass, "w-full min-w-40 placeholder:text-ink-subtle")} />
+          <input id="content-q" name="q" type="search" defaultValue={view.q} placeholder={ne.editor.searchPlaceholder} maxLength={100} autoComplete="off" className={cn(selectClass, "w-full placeholder:text-ink-subtle")} />
         </div>
         <button type="submit" className={buttonVariants({ variant: "outline" })}>{ne.editor.filterAction}</button>
       </form>

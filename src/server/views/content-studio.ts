@@ -55,7 +55,7 @@ export function getContentList(params: { type: ContentEditType; status?: Content
   const { db } = handle;
   const c = columns(params.type);
   const table = c.t as unknown as typeof vocabularyEntries;
-  const q = (params.q ?? "").trim().slice(0, 100);
+  const q = (params.q ?? "").normalize("NFC").trim().slice(0, 100); // stored text is NFC
   const status = params.status ?? null;
 
   const filters: SQL[] = [notEq(table.origin, "demo")];

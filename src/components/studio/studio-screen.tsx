@@ -22,12 +22,14 @@ import { DemoBadge, DemoBanner } from "@/components/ui/demo-banner";
 import { DisabledAction } from "@/components/ui/disabled-action";
 import { PreviewSwitch } from "@/components/ui/preview-switch";
 import { EmptyState } from "@/components/ui/states";
+import { INTEGRITY_KINDS, integrityIssueTotal, type IntegrityReport } from "@/domain/content/integrity";
 import type { SourceDocumentView, StudioView } from "@/domain/views/studio";
 import { CURRENT_PHASE } from "@/config/roadmap";
 import { fill, ne } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { formatDualDateNe } from "@/lib/dates";
 import { langOf } from "@/lib/lang";
+import { formatNumberNe } from "@/lib/numbers";
 import { ReviewQueue } from "./review-queue";
 
 const steps = [
@@ -142,6 +144,60 @@ function ImportLink({ variant = "primary" }: { variant?: "primary" | "outline" }
   );
 }
 
+/** Problems in published content (missing page references, broken questions), with editor links. */
+function IntegrityCard({ report }: { report: IntegrityReport }) {
+  const issues = integrityIssueTotal(report);
+  return (
+    <Card aria-labelledby="integrity-title" data-testid="integrity">
+      <CardHeader>
+        <CardTitle id="integrity-title" className="flex items-center gap-2">
+          <ShieldCheck aria-hidden="true" className="size-5 text-accent" />
+          {ne.integrity.title}
+        </CardTitle>
+        <CardDescription>{ne.integrity.description}</CardDescription>
+      </CardHeader>
+      <div className="flex flex-col gap-4">
+        <p className={cn("text-sm font-medium", issues ? "text-ink" : "text-ink-muted")}>
+          {issues ? fill(ne.integrity.found, { n: report.checked, issues }) : fill(ne.integrity.ok, { n: report.checked })}
+        </p>
+        {issues ? (
+          <>
+            <ul className="flex flex-wrap gap-2">
+              {INTEGRITY_KINDS.filter((k) => report.counts[k] > 0).map((k) => (
+                <li key={k}>
+                  <Badge tone="warning">
+                    {ne.integrity.kinds[k]}: {formatNumberNe(report.counts[k])}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+            <ul className="flex flex-col divide-y divide-line">
+              {report.findings.map((f) => (
+                <li key={`${f.kind}-${f.type}-${f.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="flex min-w-0 flex-col">
+                    <span lang={langOf(f.titleKo)} className="truncate font-medium">
+                      {f.titleKo}
+                    </span>
+                    <span className="text-xs text-ink-muted">{ne.integrity.kinds[f.kind]}</span>
+                  </span>
+                  <Link
+                    href={`/studio/content/${f.type}/${f.id}` as Route}
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                    aria-label={`${ne.integrity.open}: ${f.titleKo}`}
+                  >
+                    {ne.integrity.open}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {report.findings.length < issues ? <p className="text-xs text-ink-muted">{fill(ne.integrity.more, { n: report.findings.length })}</p> : null}
+          </>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
 export function StudioScreen({ view }: { view: StudioView }) {
   const demo = view.origin === "demo";
   return (
@@ -231,6 +287,8 @@ export function StudioScreen({ view }: { view: StudioView }) {
             </div>
           )}
         </Card>
+
+        {view.integrity ? <IntegrityCard report={view.integrity} /> : null}
       </div>
     </>
   );

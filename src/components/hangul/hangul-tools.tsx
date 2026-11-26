@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Select } from "@/components/ui/form";
+import { MixedText } from "@/components/ui/lang";
 import { ToggleChip } from "@/components/ui/toggle";
 import { BASIC_CONSONANTS, BASIC_VOWELS, COMPOUND_VOWELS, DOUBLE_CONSONANTS, FINAL_SOUNDS, FINALS, INITIALS, MEDIALS, composeSyllable, type Jamo } from "@/domain/hangul/chart";
 import { ne } from "@/i18n";
@@ -52,7 +53,7 @@ export function HangulTools() {
         <Card aria-labelledby="builder-title">
           <CardHeader>
             <CardTitle id="builder-title">{ne.hangul.builderTitle}</CardTitle>
-            <CardDescription>{ne.hangul.builderBody}</CardDescription>
+            <CardDescription><MixedText text={ne.hangul.builderBody} /></CardDescription>
           </CardHeader>
           <div className="grid grid-cols-3 gap-3">
             <Field id="b-initial" label={ne.hangul.initial}>
@@ -65,7 +66,7 @@ export function HangulTools() {
                 {MEDIALS.map((j) => <option key={j} value={j}>{j}</option>)}
               </Select>
             </Field>
-            <Field id="b-final" label={ne.hangul.final}>
+            <Field id="b-final" label={<MixedText text={ne.hangul.final} />}>
               <Select id="b-final" lang="ko" value={final} onChange={(e) => setFinal(e.target.value)}>
                 {FINALS.map((j) => <option key={j || "none"} value={j}>{j || ne.hangul.noFinal}</option>)}
               </Select>
@@ -79,11 +80,11 @@ export function HangulTools() {
 
         <Card aria-labelledby="finals-title">
           <CardHeader>
-            <CardTitle id="finals-title">{ne.hangul.finalsTitle}</CardTitle>
+            <CardTitle id="finals-title"><MixedText text={ne.hangul.finalsTitle} /></CardTitle>
             <CardDescription>{ne.hangul.finalsBody}</CardDescription>
           </CardHeader>
           <table className="w-full text-left">
-            <caption className="sr-only">{ne.hangul.finalsTitle}</caption>
+            <caption className="sr-only"><MixedText text={ne.hangul.finalsTitle} /></caption>
             <tbody className="divide-y divide-line">
               {FINAL_SOUNDS.map((f) => (
                 <tr key={f.sound}>

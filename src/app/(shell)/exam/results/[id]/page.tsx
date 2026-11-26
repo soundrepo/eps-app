@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { MixedText } from "@/components/ui/lang";
 import { Notice } from "@/components/ui/notice";
 import { ProgressBar } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/states";
@@ -188,12 +189,12 @@ function ResultBody({ result: r, onlyWrong, marks }: { result: AttemptResult; on
                 {q.stemNe ? (
                   <p className="text-sm">
                     <span className="font-medium">{ne.results.translation}: </span>
-                    {q.stemNe}
+                    <MixedText text={q.stemNe} />
                   </p>
                 ) : null}
                 <p>
                   <span className="font-medium">{ne.results.explanation}: </span>
-                  {q.explanationNe}
+                  <MixedText text={q.explanationNe} />
                 </p>
                 {q.sourceRefs.length ? (
                   <p className="text-xs text-ink-muted">

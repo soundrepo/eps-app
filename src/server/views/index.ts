@@ -1,5 +1,6 @@
 import "server-only";
 import { recommend } from "@/domain/progress/motivation";
+import { auditContentIntegrity } from "../services/integrity";
 import { motivationSummary } from "../services/motivation";
 import { reviewStats } from "../services/review";
 import { bookmarkedIds } from "../services/collections";
@@ -389,6 +390,7 @@ export function getStudioView(mode: ViewMode, d?: Deps): StudioView {
   ]);
   return {
     origin: "live",
+    integrity: auditContentIntegrity(d?.handle ?? getDb()),
     documents: studio.listDocumentsWithQuality(db).map((doc) => ({
       id: doc.id,
       title: doc.title,

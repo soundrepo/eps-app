@@ -5,6 +5,7 @@ import { HangulTools } from "@/components/hangul/hangul-tools";
 import { PageHeader } from "@/components/shell/page-header";
 import { StudyNav } from "@/components/study/study-nav";
 import { buttonVariants } from "@/components/ui/button";
+import { MixedText } from "@/components/ui/lang";
 import { ne } from "@/i18n";
 
 export const metadata: Metadata = { title: ne.hangul.title };
@@ -15,7 +16,7 @@ export default function HangulPage() {
     <>
       <PageHeader
         title={ne.hangul.title}
-        description={ne.hangul.description}
+        description={<MixedText text={ne.hangul.description} />}
         actions={
           <Link href={"/study/pronunciation" as Route} className={buttonVariants({ variant: "outline" })}>
             {ne.hangul.openPronunciation}

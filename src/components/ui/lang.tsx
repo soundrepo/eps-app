@@ -18,3 +18,18 @@ export function KoreanDisplay({ className, ...props }: ComponentProps<"p">) {
 export function En({ className, ...props }: ComponentProps<"span">) {
   return <span lang="en" className={className} {...props} />;
 }
+
+/** Hangul syllables and jamo, with spaces or "~" joining words inside one Korean run. */
+const HANGUL_RUN = /([ᄀ-ᇿ㄰-㆏가-힣]+(?:[ ~]+[ᄀ-ᇿ㄰-㆏가-힣]+)*)/;
+
+/**
+ * Nepali text that may contain Korean words ("받침 पछि …"): each Korean run is wrapped in
+ * lang="ko" so it gets the Korean font, line breaking and screen-reader voice.
+ */
+export function MixedText({ text }: { text: string | null | undefined }) {
+  if (!text) return null;
+  const parts = text.split(HANGUL_RUN);
+  if (parts.length === 1) return <>{text}</>;
+  // split() with one capture group alternates: plain, Korean, plain, Korean, …
+  return <>{parts.map((part, i) => (i % 2 === 1 ? <span key={i} lang="ko">{part}</span> : part))}</>;
+}

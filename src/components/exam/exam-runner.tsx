@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MixedText } from "@/components/ui/lang";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { formatCountdown, remainingMs } from "@/domain/exam/timer";
 import { fill, ne } from "@/i18n";
@@ -326,7 +327,7 @@ export function ExamRunner({ initial, actions }: { initial: RunnerView; actions:
                 {item.feedback.isCorrect ? ne.runner.correct : fill(ne.runner.incorrect, { n: item.feedback.correctOption })}
               </p>
               {item.feedback.stemNe ? <p className="text-sm">{item.feedback.stemNe}</p> : null}
-              <p>{item.feedback.explanationNe}</p>
+              <p><MixedText text={item.feedback.explanationNe} /></p>
               {item.feedback.transcriptKo ? (
                 <p className="text-sm">
                   <span className="font-medium">{ne.runner.transcript}: </span>

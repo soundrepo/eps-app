@@ -16,6 +16,7 @@ import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { HangulWatermark } from "@/components/ui/watermark";
 import type { LearningPartKey, LessonSummaryView } from "@/domain/views/content";
+import { MixedText } from "@/components/ui/lang";
 import { fill, ne } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { getLearningPath } from "@/server/views";
@@ -146,7 +147,7 @@ export default function StudyPage() {
             <h2 id="hangul-title" className="text-xl font-bold">
               {ne.study.hangulTitle}
             </h2>
-            <p className="text-ink-muted">{ne.study.hangulBody}</p>
+            <p className="text-ink-muted"><MixedText text={ne.study.hangulBody} /></p>
             <Link href={"/study/hangul" as Route} className={buttonVariants({ variant: "secondary", className: "self-start" })}>
               {ne.study.hangulAction}
             </Link>

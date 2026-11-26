@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MixedText } from "@/components/ui/lang";
 import { Notice } from "@/components/ui/notice";
 import { ProgressBar } from "@/components/ui/progress";
 import { RATINGS, currentCardId, isFinished, sessionReducer, startSession, summarize, type Rating } from "@/domain/revision/flashcard-session";
@@ -246,7 +247,7 @@ export function ReviewSession({ stats, actions }: { stats: { due: number; newRem
             ) : q ? (
               <>
                 {q.stemNe ? <p className="text-sm">{q.stemNe}</p> : null}
-                <p>{q.explanationNe}</p>
+                <p><MixedText text={q.explanationNe} /></p>
                 {q.transcriptKo ? (
                   <p className="text-sm">
                     <span className="font-medium">{ne.runner.transcript}: </span>

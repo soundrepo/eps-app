@@ -7,7 +7,7 @@ service or API key is needed.
 > Independent study tool. Not affiliated with the Government of Nepal, the EPS Korea Section or
 > HRD Korea. Mock scores are practice feedback only.
 
-**Status:** Phase 3 (database, demo seed, backup/restore) of 12. Learning screens show clearly labelled original demo content (removable in Settings) until the textbook is imported. See [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md).
+**Status:** all 12 planned phases built (2026-11-26). The app runs on original demo content until you import, review and publish your textbook content in Studio. What is not done yet is listed in [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md); the build history is in [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md).
 
 ## Requirements
 
@@ -52,6 +52,20 @@ npm run start
 
 Both servers listen on `127.0.0.1` only. To test on a phone over trusted Wi-Fi, use
 `npm run dev:lan`, which prints a warning because everyone on that network can reach the app.
+
+## Everyday use
+
+1. Start the app with `npm run build` once after each update, then `npm run start`, and open
+   <http://127.0.0.1:3000>. (`npm run dev` also works, but it is slower and has no offline support.)
+2. Stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd> in that terminal. Your progress is saved in the
+   database as you go, so it is still there after a restart or a browser refresh. An exam in
+   progress resumes where you left it, with the time the server kept.
+3. **Back up regularly:** Settings → *डाटा र ब्याकअप* → JSON backup (progress and content) or full
+   ZIP (also the PDFs and audio). Keep copies outside this computer, for example on a USB drive.
+4. **Restore:** a JSON backup can be restored in Settings. For a ZIP, or if the app won't start,
+   stop the app and run `npm run backup:restore -- "<path to backup>"` to check the file, then
+   repeat with `--yes` to restore it. Every restore is checked in full first and keeps a safety
+   copy of the current data in `data/backups/`. Details: [`docs/BACKUP_RESTORE.md`](docs/BACKUP_RESTORE.md).
 
 ## Commands
 

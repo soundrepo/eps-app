@@ -9,6 +9,7 @@ import { LessonTabs } from "@/components/study/lesson-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { DemoBadge, DemoBanner } from "@/components/ui/demo-banner";
+import { MixedText } from "@/components/ui/lang";
 import { ProgressBar } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/states";
 import { fill, ne } from "@/i18n";
@@ -97,7 +98,7 @@ async function Lesson({ params }: { params: PageProps<"/study/lessons/[lessonId]
         <ul className="grid gap-2 sm:grid-cols-3">
           {lesson.objectivesNe.map((o) => (
             <li key={o} className="rounded-[var(--radius-control)] bg-surface-sunken p-3 text-sm">
-              {o}
+              <MixedText text={o} />
             </li>
           ))}
         </ul>

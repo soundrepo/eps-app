@@ -4,6 +4,7 @@ import { Check, X } from "lucide-react";
 import { useState } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
+import { MixedText } from "@/components/ui/lang";
 import { SourceBadge } from "@/components/ui/source-badge";
 import { ToggleChip } from "@/components/ui/toggle";
 import type { GrammarPatternView } from "@/domain/views/content";
@@ -15,21 +16,21 @@ function GrammarBody({ item, showTranslation }: { item: GrammarPatternView; show
       <div className="flex flex-col gap-5">
         <section>
           <h3 className="mb-1 text-sm font-semibold text-accent">{ne.grammar.meaning}</h3>
-          <p>{item.meaningNe}</p>
+          <p><MixedText text={item.meaningNe} /></p>
         </section>
         <section>
           <h3 className="mb-2 text-sm font-semibold text-accent">{ne.grammar.form}</h3>
           <ul className="flex flex-col gap-2">
             {item.formNe.map((f) => (
               <li key={f} className="rounded-[var(--radius-control)] bg-surface-sunken px-3 py-2 text-sm">
-                {f}
+                <MixedText text={f} />
               </li>
             ))}
           </ul>
         </section>
         <section>
           <h3 className="mb-1 text-sm font-semibold text-accent">{ne.grammar.explanation}</h3>
-          <p className="leading-relaxed text-ink-muted">{item.explanationNe}</p>
+          <p className="leading-relaxed text-ink-muted"><MixedText text={item.explanationNe} /></p>
         </section>
       </div>
       <div className="flex flex-col gap-5">
@@ -65,7 +66,7 @@ function GrammarBody({ item, showTranslation }: { item: GrammarPatternView; show
                       {m.rightKo}
                     </span>
                   </p>
-                  <p className="text-ink-muted">{m.noteNe}</p>
+                  <p className="text-ink-muted"><MixedText text={m.noteNe} /></p>
                 </li>
               ))}
             </ul>
@@ -106,7 +107,7 @@ export function GrammarExplorer({
                 </span>
                 <Badge tone="neutral">{fill(ne.grammar.level, { n: item.level })}</Badge>
               </span>
-              <span className="text-ink-muted">{item.titleNe}</span>
+              <span className="text-ink-muted"><MixedText text={item.titleNe} /></span>
             </AccordionTrigger>
             <AccordionContent>
               <GrammarBody item={item} showTranslation={showTranslation} />

@@ -1,3 +1,4 @@
+import type { IntegrityReport } from "@/domain/content/integrity";
 import type { DataOrigin } from "./content";
 
 /** View models for the Content Studio overview. */
@@ -36,6 +37,8 @@ export interface StudioView {
   origin: DataOrigin;
   documents: readonly SourceDocumentView[];
   reviewQueue: readonly ReviewItemView[];
+  /** Audit of published content (live only; the demo preview has none). */
+  integrity: IntegrityReport | null;
 }
 
 export function countByStatus(items: readonly ReviewItemView[]): Record<ContentStatus, number> {

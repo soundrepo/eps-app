@@ -10,6 +10,7 @@ const DAY = 24 * 60 * 60 * 1000;
 export function buildDemoStudio(now: number): StudioView {
   return {
     origin: "demo",
+    integrity: null,
     documents: [
       {
         id: "demo-doc",

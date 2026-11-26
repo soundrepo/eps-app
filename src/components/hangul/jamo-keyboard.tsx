@@ -32,11 +32,11 @@ export function backspaceJamo(text: string): string {
  */
 export function JamoKeyboard({ value, onChange, label = ne.hangul.keyboardLabel, className }: { value: string; onChange: (v: string) => void; label?: string; className?: string }) {
   const [shift, setShift] = useState(false);
-  const key = "grid min-h-11 min-w-9 flex-1 place-items-center rounded-lg border border-line-strong bg-surface text-lg font-medium hover:bg-surface-sunken active:bg-accent-soft";
+  const key = "grid min-h-11 min-w-0 flex-1 place-items-center rounded-lg border border-line-strong bg-surface text-lg font-medium hover:bg-surface-sunken active:bg-accent-soft";
   return (
-    <div role="group" aria-label={label} className={cn("flex flex-col gap-1.5 rounded-[var(--radius-card)] border border-line bg-canvas p-2", className)} data-testid="jamo-keyboard">
+    <div role="group" aria-label={label} className={cn("flex flex-col gap-1 rounded-[var(--radius-card)] border border-line bg-canvas p-1.5 sm:gap-1.5 sm:p-2", className)} data-testid="jamo-keyboard">
       {ROWS.map((row, r) => (
-        <div key={r} className="flex gap-1.5">
+        <div key={r} className="flex gap-1 sm:gap-1.5">
           {row.map((j) => {
             const out = shift ? (SHIFTED[j] ?? j) : j;
             return (
@@ -47,7 +47,7 @@ export function JamoKeyboard({ value, onChange, label = ne.hangul.keyboardLabel,
           })}
         </div>
       ))}
-      <div className="flex gap-1.5">
+      <div className="flex gap-1 sm:gap-1.5">
         <button type="button" className={cn(key, "flex-[1.4]", shift && "bg-accent-soft")} aria-pressed={shift} aria-label={ne.hangul.shift} onClick={() => setShift((s) => !s)}>
           <ArrowBigUp aria-hidden="true" className="size-5" />
         </button>
