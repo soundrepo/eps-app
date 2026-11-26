@@ -5,6 +5,9 @@ activity. Nothing is estimated, typed in or shown for a learner with no history 
 states instead). Days are Kathmandu calendar days (Asia/Kathmandu, UTC+05:45); midnight in Nepal
 is 18:15 UTC.
 
+Results made while offline (review ratings and game results waiting in the browser's outbox) are
+counted when they reach the app, on that day, and only once each.
+
 | Metric | Definition | Source |
 |---|---|---|
 | Study minutes | Active time per day: games and lessons as measured; exams = time used inside the section limits; reviews = each card's answer time, capped at 60 s per card | `study_sessions` (one `review` session per day accumulates review time; exams add one `exam` session on submit) |

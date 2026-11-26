@@ -7,6 +7,7 @@ import type { Clock } from "../clock";
 import type { AppDatabase, DbHandle } from "../db/client";
 import { contentSourceRefs, questionOptions, questions, reviewCards, reviewLogs, sourceDocuments, studySessions, vocabularyEntries } from "../db/schema";
 import { uuidv7 } from "../ids";
+import { claimClientEvent, pruneClientEvents } from "./client-events";
 
 /**
  * Spaced-repetition review. Cards are per learner, per item and direction; the scheduler decides
@@ -230,7 +231,20 @@ export function startReviewSession(handle: DbHandle, profileId: string, clock: C
 }
 
 /** Record a rating: reschedule the card and log the review. */
-export function rateReview(handle: DbHandle, profileId: string, cardId: string, rating: ReviewRating, responseMs: number | null, clock: Clock): { due: number; next: Record<ReviewRating, number> } {
+/**
+ * Rate a card. `eventId` (a once-only key from the browser) makes a resent rating harmless: the
+ * second copy changes nothing and reports `duplicate`. A queued rating is scheduled from the time
+ * it reaches the app (the server owns time).
+ */
+export function rateReview(
+  handle: DbHandle,
+  profileId: string,
+  cardId: string,
+  rating: ReviewRating,
+  responseMs: number | null,
+  clock: Clock,
+  opts: { eventId?: string } = {},
+): { due: number; next: Record<ReviewRating, number>; duplicate: boolean } {
   const { db } = handle;
   if (![1, 2, 3, 4].includes(rating)) throw new ReviewError("invalid", "rating must be 1–4");
   const now = clock.now();
@@ -239,8 +253,10 @@ export function rateReview(handle: DbHandle, profileId: string, cardId: string, 
   const next = rateCard(stateOf(row), rating, now);
   const spent = responseMs === null ? REVIEW_DEFAULT_MS : Math.min(Math.max(0, Math.round(responseMs)), REVIEW_MAX_MS);
   const localDate = kathmanduLocalDate(now);
-  db.transaction((tx) => {
+  const applied = db.transaction((tx) => {
     const t = tx as unknown as AppDatabase;
+    if (!claimClientEvent(t, profileId, opts.eventId, "review_rating", now)) return false;
+    pruneClientEvents(t, now);
     t.update(reviewCards).set(next).where(eq(reviewCards.id, cardId)).run();
     // One "review" study session per Kathmandu day collects the time spent reviewing.
     const session = t
@@ -253,8 +269,10 @@ export function rateReview(handle: DbHandle, profileId: string, cardId: string, 
     t.insert(reviewLogs)
       .values({ id: uuidv7(now), cardId, rating, stateBefore: row.state, dueBefore: row.due, reviewedAt: now, responseMs: responseMs === null ? null : Math.min(Math.max(0, Math.round(responseMs)), 10 * 60_000), source: "srs" })
       .run();
+    return true;
   });
-  return { due: next.due, next: previewRatings(next, now) };
+  if (!applied) return { due: row.due, next: previewRatings(stateOf(row), now), duplicate: true };
+  return { due: next.due, next: previewRatings(next, now), duplicate: false };
 }
 
 /** Review statistics for the revision overview and dashboard. */

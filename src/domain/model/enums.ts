@@ -116,6 +116,9 @@ export const STUDY_ACTIVITIES = ["lesson", "review", "game", "exam", "listening"
 export const REVIEW_ITEM_TYPES = ["vocabulary", "grammar", "expression", "question"] as const;
 export const REVIEW_DIRECTIONS = ["ko_ne", "ne_ko", "none"] as const;
 export const REVIEW_SOURCES = ["srs", "game", "exam"] as const;
+/** Writes a browser may resend after a lost connection (each carries a once-only event id). */
+export const CLIENT_EVENT_KINDS = ["review_rating", "game_result"] as const;
+export type ClientEventKind = (typeof CLIENT_EVENT_KINDS)[number];
 export const CARD_ORIGINS = ["lesson", "mistake", "manual"] as const;
 export const SECTORS = ["manufacturing", "agriculture", "construction", "other"] as const;
 export type Sector = (typeof SECTORS)[number];

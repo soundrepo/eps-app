@@ -2,6 +2,7 @@ import "@fontsource-variable/noto-sans-devanagari";
 import "@fontsource-variable/noto-sans-kr";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
+import { ServiceWorkerRegistration } from "@/components/pwa/offline";
 import { ne } from "@/i18n";
 import { PREFERENCES_BOOT_SCRIPT } from "@/lib/preferences";
 
@@ -29,7 +30,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREFERENCES_BOOT_SCRIPT }} />
       </head>
-      <body className="min-h-dvh antialiased">{children}</body>
+      <body className="min-h-dvh antialiased">
+        {children}
+        <ServiceWorkerRegistration />
+      </body>
     </html>
   );
 }

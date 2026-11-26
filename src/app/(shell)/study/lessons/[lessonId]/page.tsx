@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { SaveLessonOffline } from "@/components/pwa/offline";
 import { LessonTabs } from "@/components/study/lesson-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
@@ -77,6 +78,11 @@ async function Lesson({ params }: { params: PageProps<"/study/lessons/[lessonId]
           />
           <p className="text-sm text-ink-muted">{fill(ne.dashboard.continueProgress, { n: lesson.progressPercent })}</p>
         </div>
+        <SaveLessonOffline
+          lessonId={lesson.id}
+          title={`${lesson.titleKo} — ${lesson.titleNe}`}
+          audioUrls={lesson.dialogues.flatMap((d) => (d.audioId ? [`/api/media/${d.audioId}`] : []))}
+        />
       </header>
 
       {lesson.origin === "demo" ? <DemoBanner kind="content" /> : null}

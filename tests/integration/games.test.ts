@@ -52,7 +52,7 @@ describe("game results feed revision", () => {
       { kind: "matching", activeMs: 45_000, results: [{ wordId: withCard.itemId, correct: true }, { wordId: noCard.id, correct: false }, { wordId: "unknown", correct: false }, { wordId: null, correct: true }] },
       clock,
     );
-    expect(res).toEqual({ logged: 1, cardsAdded: 1 });
+    expect(res).toEqual({ logged: 1, cardsAdded: 1, duplicate: false });
     expect(t.db.select().from(reviewLogs).where(eq(reviewLogs.source, "game")).all().map((l) => [l.cardId, l.rating])).toEqual([[withCard.id, 3]]);
     expect(t.db.select().from(reviewCards).where(eq(reviewCards.id, withCard.id)).get()!.due).toBe(withCard.due); // not rescheduled
     expect(t.db.select().from(reviewCards).where(and(eq(reviewCards.itemId, noCard.id), eq(reviewCards.createdFrom, "mistake"))).get()).toBeTruthy();

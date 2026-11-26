@@ -71,6 +71,7 @@ export const BACKUP_TABLES = [
   "daily_goals",
   "xp_events",
   "profile_achievements",
+  "client_events",
   "useful_links",
   "app_meta",
 ] as const;

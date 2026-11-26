@@ -11,6 +11,7 @@ import { ProgressBar } from "@/components/ui/progress";
 import { compareKorean } from "@/domain/games/rounds";
 import { fill, ne } from "@/i18n";
 import { cn } from "@/lib/cn";
+import { newEventId, sendOrQueue } from "@/lib/write-queue";
 
 type Result = { wordId: string | null; correct: boolean };
 type Choice = { wordId: string; promptKo: string; helpNe: string | null; options: string[]; answer: string };
@@ -20,7 +21,7 @@ export type PlayableRound =
   | { kind: "ordering"; items: { sentenceId: string; tokens: string[]; shuffledTokens: string[]; nepali: string }[] }
   | { kind: "typing"; items: { wordId: string; promptNe: string; answer: string }[] };
 
-type Record = (input: { kind: string; activeMs: number; results: Result[] }) => Promise<{ ok: true; logged: number; cardsAdded: number } | { ok: false }>;
+type Record = (input: { kind: string; activeMs: number; results: Result[]; eventId: string }) => Promise<{ ok: true; logged: number; cardsAdded: number } | { ok: false; retry?: true }>;
 
 /** Plays one round of any game and reports the results (which feed revision) at the end. */
 export function GamePlayer({ round, onRecord }: { round: PlayableRound; onRecord: Record }) {
@@ -35,8 +36,12 @@ export function GamePlayer({ round, onRecord }: { round: PlayableRound; onRecord
 
   async function finish(results: Result[]) {
     setFinished(results);
-    const res = await onRecord({ kind: round.kind, activeMs: Math.round(performance.now() - startedAt.current), results });
-    setSaved(res.ok ? (res.logged + res.cardsAdded > 0 ? ne.games.savedReview : ne.games.saved) : ne.games.saveFailed);
+    const payload = { kind: round.kind, activeMs: Math.round(performance.now() - startedAt.current), results, eventId: newEventId() };
+    // Offline (or a lost reply): the result waits in this browser's outbox and is sent once.
+    const out = await sendOrQueue("game_result", payload, () => onRecord(payload));
+    if (out.status === "queued") return setSaved(ne.games.savedLater);
+    const res = out.status === "sent" ? out.result : null;
+    setSaved(res?.ok ? (res.logged + res.cardsAdded > 0 ? ne.games.savedReview : ne.games.saved) : ne.games.saveFailed);
   }
 
   if (finished) {

@@ -13,9 +13,10 @@ const resultSchema = z.object({
   kind: z.enum(GAME_KINDS),
   activeMs: z.int().min(0).max(24 * 3_600_000),
   results: z.array(z.object({ wordId: z.string().max(64).nullable(), correct: z.boolean() })).max(100),
+  eventId: z.uuid().optional(),
 });
 
-export async function recordGameAction(input: unknown): Promise<{ ok: true; logged: number; cardsAdded: number } | { ok: false }> {
+export async function recordGameAction(input: unknown): Promise<{ ok: true; logged: number; cardsAdded: number; duplicate: boolean } | { ok: false; retry?: true }> {
   const parsed = resultSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
   try {
@@ -23,6 +24,6 @@ export async function recordGameAction(input: unknown): Promise<{ ok: true; logg
     return { ok: true, ...recordGameResults(getDb(), profileId, parsed.data, systemClock) };
   } catch (err) {
     logger.error("recording game results failed", { err });
-    return { ok: false };
+    return { ok: false, retry: true }; // unexpected: the browser may try again
   }
 }

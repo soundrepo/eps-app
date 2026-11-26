@@ -17,6 +17,7 @@ import type { Clock } from "../clock";
 import type { AppDatabase, DbHandle } from "../db/client";
 import { dialogueLines, dialogues, grammarExamples, grammarPatterns, reviewCards, reviewLogs, studySessions, vocabularyEntries } from "../db/schema";
 import { uuidv7 } from "../ids";
+import { claimClientEvent, pruneClientEvents } from "./client-events";
 import { ensureCard } from "./review";
 
 /**
@@ -111,10 +112,12 @@ export interface GameResultInput {
   kind: GameKind;
   results: { wordId: string | null; correct: boolean }[];
   activeMs: number;
+  /** Once-only key from the browser: a resent result is ignored (see client-events). */
+  eventId?: string;
 }
 
 /** Store a finished game: a study session, game review logs, and new review cards for misses. */
-export function recordGameResults(handle: DbHandle, profileId: string, input: GameResultInput, clock: Clock): { logged: number; cardsAdded: number } {
+export function recordGameResults(handle: DbHandle, profileId: string, input: GameResultInput, clock: Clock): { logged: number; cardsAdded: number; duplicate: boolean } {
   const { db } = handle;
   const now = clock.now();
   const wordIds = [...new Set(input.results.map((r) => r.wordId).filter((w): w is string => !!w))];
@@ -123,8 +126,10 @@ export function recordGameResults(handle: DbHandle, profileId: string, input: Ga
   );
   let logged = 0;
   let cardsAdded = 0;
-  db.transaction((tx) => {
+  const applied = db.transaction((tx) => {
     const t = tx as unknown as AppDatabase;
+    if (!claimClientEvent(t, profileId, input.eventId, "game_result", now)) return false;
+    pruneClientEvents(t, now);
     const activeMs = Math.min(Math.max(0, Math.round(input.activeMs)), 2 * 3_600_000);
     t.insert(studySessions)
       .values({ id: uuidv7(now), profileId, activity: "game", refType: input.kind, refId: null, startedAt: now - activeMs, endedAt: now, activeMs, localDate: kathmanduLocalDate(now) })
@@ -144,8 +149,9 @@ export function recordGameResults(handle: DbHandle, profileId: string, input: Ga
         cardsAdded++;
       }
     }
+    return true;
   });
-  return { logged, cardsAdded };
+  return { logged, cardsAdded, duplicate: !applied };
 }
 
 /** Whether today's daily challenge has been completed (Kathmandu day). */

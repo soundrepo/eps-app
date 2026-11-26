@@ -524,6 +524,35 @@ test("review: a real session reveals and rates by keyboard, saves every rating, 
   await expect(reviewedToday.locator("dd")).toHaveText("२");
 });
 
+test("review offline: a rating made without a connection waits in the outbox and is saved once when back", async ({ page, context }) => {
+  const reviewedToday = () => page.getByTestId("srs-stats").locator("div").filter({ hasText: "आज दोहोर्‍याइएका" }).locator("dd");
+  await page.goto("/revision");
+  const before = await reviewedToday().innerText();
+
+  await page.goto("/revision/flashcards");
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("review-start").getByRole("button", { name: "दोहोर्‍याइ सुरु गर्नुहोस्" }).click();
+  await expect(page.getByTestId("review-card")).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(page.getByTestId("review-answer")).toBeVisible();
+
+  await context.setOffline(true);
+  try {
+    await page.keyboard.press("3");
+    await expect(page.getByTestId("queue-status")).toContainText("१ वटा नतिजा पठाउन बाँकी");
+    await expect(page.getByText("मूल्याङ्कन सुरक्षित भएन")).toHaveCount(0);
+  } finally {
+    await context.setOffline(false);
+  }
+  await expect(page.getByTestId("queue-status")).toContainText("बाँकी नतिजाहरू सुरक्षित भए");
+
+  // Saved exactly once, even though the browser may have tried more than once.
+  await page.goto("/revision");
+  const toNumber = (s: string) => Number(s.replace(/[०-९]/g, (d) => String("०१२३४५६७८९".indexOf(d))));
+  await expect.poll(async () => toNumber(await reviewedToday().innerText())).toBe(toNumber(before) + 1);
+  expect(await page.evaluate(() => localStorage.getItem("eps-write-queue-v1"))).toBeNull();
+});
+
 test("bookmarks and word lists: bookmark a word, build a list by search, send it to review", async ({ page }) => {
   await page.goto("/study/vocabulary");
   await page.waitForLoadState("networkidle");

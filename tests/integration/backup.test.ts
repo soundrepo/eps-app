@@ -50,7 +50,7 @@ function addLearnerActivity() {
 describe("JSON backup", () => {
   it("exports every table with a versioned envelope", () => {
     const doc = exportJsonBackup(t, clock);
-    expect(doc).toMatchObject({ format: "eps-topik-nepali-backup", version: 1, migrations: 3 });
+    expect(doc).toMatchObject({ format: "eps-topik-nepali-backup", version: 1, migrations: 4 });
     expect(Object.keys(doc.tables)).toEqual([...BACKUP_TABLES]);
     expect(doc.tables.vocabulary_entries).toHaveLength(22);
     expect(doc.tables.app_meta.some((r) => r.key === "last_health_check_at")).toBe(false);
@@ -80,6 +80,17 @@ describe("JSON backup", () => {
     restoreBackup(t, parseBackup(JSON.stringify(doc)), { dryRun: false, clock: later });
     expect(getMeta(t.db, META.lastBackupAt)).toBe(String(later.now()));
     expect(getMeta(t.db, META.lastRestoreAt)).toBe(String(later.now()));
+  });
+
+  it("restores a backup made before a table existed (that table is left empty)", () => {
+    addLearnerActivity();
+    const doc = exportJsonBackup(t, clock);
+    // A backup from the previous app version: 3 migrations, no client_events table.
+    const older = { ...doc, migrations: 3, tables: Object.fromEntries(Object.entries(doc.tables).filter(([name]) => name !== "client_events")) };
+    const summary = restoreBackup(t, parseBackup(JSON.stringify(older)), { dryRun: false, clock });
+    expect(summary.tables.client_events).toBe(0);
+    expect(countByOrigin(t.db, "demo").vocabulary).toBe(22);
+    expect(t.db.select().from(studySessions).all()).toHaveLength(1);
   });
 
   it("a dry run validates everything and changes nothing", () => {

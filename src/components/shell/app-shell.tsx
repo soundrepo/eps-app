@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { OfflineIndicator } from "@/components/pwa/offline";
+import { QueueFlusher } from "@/components/pwa/write-queue";
 import { ne } from "@/i18n";
 import { BottomNav } from "./bottom-nav";
 import { SideNav } from "./side-nav";
@@ -20,6 +22,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <SideNav className="hidden lg:flex" />
       <div className="flex min-h-dvh min-w-0 flex-col">
         <TopBar className="lg:hidden" />
+        <OfflineIndicator />
+        <QueueFlusher />
         <main id="main" tabIndex={-1} className="flex-1 px-4 pb-28 pt-6 outline-none sm:px-6 lg:px-10 lg:pb-14 lg:pt-10">
           <div className="mx-auto w-full max-w-5xl">{children}</div>
         </main>

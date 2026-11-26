@@ -972,6 +972,23 @@ export const profileAchievements = sqliteTable(
   (t) => [primaryKey({ columns: [t.profileId, t.achievementKey] })],
 );
 
+/**
+ * Once-only keys for writes the browser may send again after a lost connection (a queued review
+ * rating or game result). A repeated key is ignored, so a write is never applied twice.
+ */
+export const clientEvents = sqliteTable(
+  "client_events",
+  {
+    id: text("id").primaryKey(),
+    profileId: text("profile_id")
+      .notNull()
+      .references(() => learnerProfiles.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: E.CLIENT_EVENT_KINDS }).notNull(),
+    receivedAt: integer("received_at").notNull(),
+  },
+  (t) => [index("client_events_received_ix").on(t.receivedAt), check("client_events_kind_ck", inList("kind", E.CLIENT_EVENT_KINDS))],
+);
+
 export const usefulLinks = sqliteTable(
   "useful_links",
   {

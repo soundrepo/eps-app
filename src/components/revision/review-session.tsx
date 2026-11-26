@@ -13,6 +13,7 @@ import { intervalParts } from "@/domain/revision/scheduler";
 import { fill, ne } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { toDevanagariDigits } from "@/lib/numbers";
+import { newEventId, sendOrQueue } from "@/lib/write-queue";
 
 type Grade = 1 | 2 | 3 | 4;
 interface CardView {
@@ -43,7 +44,7 @@ interface Queue {
 
 export interface ReviewActions {
   start: (input: { includeNew?: boolean }) => Promise<Queue | null>;
-  rate: (input: { cardId: string; rating: Grade; responseMs: number | null }) => Promise<{ ok: true; due: number; next: Record<Grade, number> } | { ok: false }>;
+  rate: (input: { cardId: string; rating: Grade; responseMs: number | null; eventId: string }) => Promise<{ ok: true; due: number; next: Record<Grade, number> } | { ok: false; retry?: true }>;
 }
 
 const GRADE_OF: Record<Rating, Grade> = { again: 1, hard: 2, good: 3, easy: 4 };
@@ -99,10 +100,14 @@ export function ReviewSession({ stats, actions }: { stats: { due: number; newRem
     if (!card || !state.revealed) return;
     const responseMs = shownAt.current ? Math.max(0, performance.now() - shownAt.current) : null;
     dispatch({ type: "rate", rating });
-    const res = await actions.rate({ cardId: card.cardId, rating: GRADE_OF[rating], responseMs: responseMs === null ? null : Math.round(responseMs) });
-    if (!res.ok) return setError(ne.review.saveError);
+    const payload = { cardId: card.cardId, rating: GRADE_OF[rating], responseMs: responseMs === null ? null : Math.round(responseMs), eventId: newEventId() };
+    // Offline (or a lost reply): the rating waits in this browser's outbox and is sent once.
+    const out = await sendOrQueue("review_rating", payload, () => actions.rate(payload));
+    if (out.status === "queued") return setCards((m) => new Map(m).set(card.cardId, { ...card, isNew: false }));
+    if (out.status === "failed" || !out.result.ok) return setError(ne.review.saveError);
+    const { next } = out.result;
     // A requeued card ("again") shows fresh intervals the next time it comes up.
-    setCards((m) => new Map(m).set(card.cardId, { ...card, isNew: false, next: res.next }));
+    setCards((m) => new Map(m).set(card.cardId, { ...card, isNew: false, next }));
   }
 
   useEffect(() => {

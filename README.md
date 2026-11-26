@@ -180,6 +180,26 @@ type, words mastered, XP and level, milestone badges and up to three suggestions
 A new learner sees honest empty states. Every figure is defined in
 [`docs/METRICS.md`](docs/METRICS.md) and in the app (*यी अङ्क कसरी निकालिन्छन्?*).
 
+## Offline use and installing the app
+
+In a production build (`npm run build && npm run start`) opened at `http://127.0.0.1:3000` or
+`http://localhost:3000`, the browser can install the app (manifest + icon) and a service worker adds
+careful offline support:
+
+- On a lesson page, *अफलाइनका लागि सुरक्षित गर्नुहोस्* keeps that lesson and its dialogue audio in this
+  browser. Without a connection it still opens, with an offline banner, so a saved copy is never
+  mistaken for live data. Other pages show an offline page listing the saved lessons.
+- Nothing else is stored: no Studio pages, source PDFs, backups, exam traffic or other app data.
+- Review ratings and game results made while offline wait in this browser for up to 7 days and are
+  sent when the connection returns, at most once each (the app ignores a repeated result). Exams
+  need the app to be reachable.
+- `npm run dev` never uses the service worker. A LAN address over plain `http://`
+  (`npm run dev:lan`) can't save lessons offline, because browsers allow service workers only on
+  `localhost` or HTTPS.
+
+Putting the app online later (PostgreSQL, object storage, accounts, HTTPS, licensing review) is
+described in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
 ## Project layout
 
 ```

@@ -33,16 +33,24 @@ export async function startReviewAction(input: unknown): Promise<ReviewQueue | n
   }
 }
 
-const rateSchema = z.object({ cardId: z.string().min(1).max(64), rating: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]), responseMs: z.int().min(0).nullable() });
+const rateSchema = z.object({
+  cardId: z.string().min(1).max(64),
+  rating: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+  responseMs: z.int().min(0).nullable(),
+  /** Once-only key, so a rating resent after a lost connection is applied once. */
+  eventId: z.uuid().optional(),
+});
 
-export async function rateReviewAction(input: unknown): Promise<{ ok: true; due: number; next: Record<1 | 2 | 3 | 4, number> } | { ok: false }> {
+export async function rateReviewAction(input: unknown): Promise<{ ok: true; due: number; next: Record<1 | 2 | 3 | 4, number>; duplicate: boolean } | { ok: false; retry?: true }> {
   const parsed = rateSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
   try {
-    return { ok: true, ...rateReview(getDb(), profileId(), parsed.data.cardId, parsed.data.rating, parsed.data.responseMs, systemClock) };
+    const { cardId, rating, responseMs, eventId } = parsed.data;
+    return { ok: true, ...rateReview(getDb(), profileId(), cardId, rating, responseMs, systemClock, { eventId }) };
   } catch (err) {
-    if (!(err instanceof ReviewError)) logger.error("rating a review failed", { err });
-    return { ok: false };
+    if (err instanceof ReviewError) return { ok: false };
+    logger.error("rating a review failed", { err });
+    return { ok: false, retry: true }; // unexpected (e.g. database busy): the browser may try again
   }
 }
 

@@ -23,4 +23,5 @@ export const APP_ROUTES = [
   "/studio/media",
   "/settings",
   "/about",
+  "/offline",
 ] as const;
